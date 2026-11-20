@@ -1,7 +1,8 @@
 import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { brand } from "@/config/brand";
-import { Shield, LogOut, BarChart3, Building2, Plus, Settings, ArrowLeft, Package, CreditCard } from "lucide-react";
+import logoAsset from "@/assets/boxbot-logo.png.asset.json";
+import { LogOut, BarChart3, Building2, Plus, Settings, ArrowLeft, Package, CreditCard } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileBottomNav, type MobileNavItem } from "@/components/mobile-bottom-nav";
 import { OWNER_USER_ID } from "@/lib/apresentacao.shared";
@@ -88,12 +89,7 @@ function MasterLayout() {
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 bg-[color:var(--panel)]/80 backdrop-blur-xl border-b border-[color:var(--hairline)]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="size-8 rounded-lg grid place-items-center text-primary-foreground shrink-0"
-            style={{ background: `linear-gradient(135deg, ${RED}, #B91C1C)` }}
-          >
-            <Shield className="size-4" strokeWidth={2.5} />
-          </div>
+          <img src={logoAsset.url} alt={brand.name} className="size-9 object-contain shrink-0" />
           <div className="min-w-0">
             <div className="font-display font-bold tracking-tight text-[14.5px] leading-none truncate" style={{ color: RED }}>Master</div>
             <div className="text-[10.5px] text-muted-foreground truncate mt-0.5">{brand.name} · admin</div>
@@ -114,12 +110,7 @@ function MasterLayout() {
       <div className="flex flex-1 flex-col md:flex-row">
         <aside className="hidden md:flex w-[260px] min-h-screen border-r border-[color:var(--hairline)] bg-[color:var(--sidebar-bg)] flex-col">
           <div className="px-5 py-5 flex items-center gap-3 border-b border-[color:var(--hairline)]">
-            <div
-              className="size-10 rounded-xl grid place-items-center text-primary-foreground shadow-md ring-1 ring-[color:var(--hairline)]"
-              style={{ background: `linear-gradient(135deg, ${RED}, #B91C1C)` }}
-            >
-              <Shield className="size-5" strokeWidth={2.5} />
-            </div>
+            <img src={logoAsset.url} alt={brand.name} className="size-11 object-contain shrink-0" />
             <div className="min-w-0">
               <div className="font-display font-extrabold tracking-tight truncate text-[16px]" style={{ color: RED }}>
                 Master
