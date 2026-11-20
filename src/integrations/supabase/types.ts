@@ -110,6 +110,7 @@ export type Database = {
           posvenda_msg: string
           proatividade: number | null
           produtos_servicos: string
+          prompt_personalizado: string
           publico_alvo: string
           reativar_cliente: boolean
           regiao_horario: string
@@ -125,6 +126,7 @@ export type Database = {
           updated_at: string
           usar_emojis: boolean
           usar_girias: boolean | null
+          usar_prompt_personalizado: boolean
           user_id: string
           velocidade_resposta: string | null
         }
@@ -172,6 +174,7 @@ export type Database = {
           posvenda_msg?: string
           proatividade?: number | null
           produtos_servicos?: string
+          prompt_personalizado?: string
           publico_alvo?: string
           reativar_cliente?: boolean
           regiao_horario?: string
@@ -187,6 +190,7 @@ export type Database = {
           updated_at?: string
           usar_emojis?: boolean
           usar_girias?: boolean | null
+          usar_prompt_personalizado?: boolean
           user_id: string
           velocidade_resposta?: string | null
         }
@@ -234,6 +238,7 @@ export type Database = {
           posvenda_msg?: string
           proatividade?: number | null
           produtos_servicos?: string
+          prompt_personalizado?: string
           publico_alvo?: string
           reativar_cliente?: boolean
           regiao_horario?: string
@@ -249,6 +254,7 @@ export type Database = {
           updated_at?: string
           usar_emojis?: boolean
           usar_girias?: boolean | null
+          usar_prompt_personalizado?: boolean
           user_id?: string
           velocidade_resposta?: string | null
         }

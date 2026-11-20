@@ -30,6 +30,10 @@ export interface AgentConfig {
   palavra_pausar: string;
   palavra_despausar: string;
 
+  // Prompt personalizado (substitui as instruções geradas quando ativo)
+  prompt_personalizado?: string;
+  usar_prompt_personalizado?: boolean;
+
   // Buffer / partes
   segundos_buffer?: number;
   responder_em_partes?: boolean;
@@ -210,7 +214,15 @@ export function buildSystemPrompt(
   const stageNames = stages.map((s) => s.nome).join(" | ");
   const stagesFinaisNomes = stages.filter((s) => s.tipo === "ganho" || s.tipo === "perda").map((s) => s.nome);
 
-  const blocos = [
+  const usarCustom = !!c.usar_prompt_personalizado && !!(c.prompt_personalizado ?? "").trim();
+
+  const blocos = usarCustom ? [
+    // Texto do administrador, usado na íntegra (sem reescrever, resumir ou cortar).
+    c.prompt_personalizado as string,
+    produtosBloco,
+    opts?.resumoContato ? `Contexto do contato: ${opts.resumoContato}` : "",
+    opts?.estagioAtual ? `Estágio atual no CRM: ${opts.estagioAtual}.` : "",
+  ] : [
     `Você é ${c.nome_agente || "um atendente virtual"}, atendendo no WhatsApp da empresa ${c.nome_empresa || "(empresa)"}.`,
     c.apresentacao ? `Como se apresenta na primeira mensagem: ${c.apresentacao}` : "",
     `Objetivo: ${c.papel_objetivo || "atender clientes com cordialidade, descobrir o que precisam e ajudar a fechar a venda."}`,
@@ -298,7 +310,7 @@ A primeira data é o início, a segunda é o fim (use ${c.duracao_padrao || "30 
   blocos.push(
     `AO FINAL DA RESPOSTA, em uma nova linha, escreva exatamente:
 [ESTAGIO: ${stageNames}]
-Escolha 1 entre as etapas reais do CRM da empresa listadas acima. ` +
+Escolha 1 entre estas etapas reais do CRM da empresa. ` +
       (stagesFinaisNomes.length
         ? `Use uma etapa final (${stagesFinaisNomes.join(" / ")}) APENAS se o cliente confirmou (ganho) ou recusou claramente (perda). `
         : "") +

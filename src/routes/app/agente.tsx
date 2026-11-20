@@ -16,6 +16,7 @@ import { brand } from "@/config/brand";
 import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { testAiReply } from "@/lib/evolution.functions";
 import { generateAgentConfig, analyzeBusinessBrief, type BriefQuestion } from "@/lib/agent-ai.functions";
+import { CustomPromptCard } from "@/components/custom-prompt-card";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 
 export const Route = createFileRoute("/app/agente")({
@@ -67,7 +68,7 @@ function AgentePage() {
   async function reload() {
     if (!companyId) return;
     const { data } = await supabase.from("agent_config").select("*").eq("company_id", companyId).maybeSingle();
-    if (data && data.nome_agente && data.nome_agente.trim() && data.sobre_empresa) {
+    if (data && ((data.nome_agente && data.nome_agente.trim() && data.sobre_empresa) || (data.usar_prompt_personalizado && data.prompt_personalizado?.trim()))) {
       setHasConfig(true);
       setCfg(data);
       setTamanhoResposta((data.tamanho_resposta as any) || "curtas");
@@ -282,6 +283,14 @@ function AgentePage() {
           </div>
         </div>
 
+
+        {companyId && (
+          <CustomPromptCard
+            companyId={companyId}
+            userId={ctx.user.id}
+            onSaved={() => { setLoading(true); void reload(); }}
+          />
+        )}
         <div className="text-center">
           <Link to="/app/agente/avancado" className="text-xs text-muted-foreground underline">
             Prefiro preencher tudo manualmente (edição avançada)
@@ -315,6 +324,20 @@ function AgentePage() {
           </Button>
         </div>
       </header>
+
+      {companyId && (
+        <CustomPromptCard
+          companyId={companyId}
+          userId={ctx.user.id}
+          onSaved={(f) => {
+            setCfg((c: any) => {
+              const next = { ...c, ...f };
+              setPromptPreview(buildSystemPrompt(next, { responderEmPartes: next.responder_em_partes ?? true, produtos: [] }));
+              return next;
+            });
+          }}
+        />
+      )}
 
       <div className="grid lg:grid-cols-[1fr_minmax(340px,400px)] gap-6">
         <div className="space-y-4">
