@@ -92,8 +92,7 @@ export const demoAgentConfig = {
   pode_fazer: "Mostrar procedimentos, informar preços, agendar avaliação, enviar localização.",
   nao_pode_fazer: "Não prescreve, não promete resultado, não atende emergência médica, não fala mal de concorrentes.",
   telefone_transferencia: "+55 11 99999-0000",
-  palavra_pausar: "/pausar",
-  palavra_despausar: "/despausar",
+  tempo_pausa_minutos: 30,
 };
 
 // ===== Templates (Fase 1) =====

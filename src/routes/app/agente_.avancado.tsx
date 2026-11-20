@@ -19,9 +19,19 @@ import { startGoogleOAuth, disconnectGoogle } from "@/lib/google.functions";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { usePlanFeatures } from "@/hooks/use-plan-features";
 import { Link } from "@tanstack/react-router";
+import { IA_PAUSE_MINUTES, pauseMinutesLabel } from "@/lib/ia-pause";
 
 export const Route = createFileRoute("/app/agente_/avancado")({
-  head: () => ({ meta: [{ title: `${brand.name} — Agente IA` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Agente IA avançado` },
+      { name: "description", content: "Ajuste o modelo, as regras e o retorno automático da IA após atendimento humano." },
+      { property: "og:title", content: `${brand.name} — Agente IA avançado` },
+      { property: "og:description", content: "Ajuste o modelo, as regras e o retorno automático da IA após atendimento humano." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   beforeLoad: ({ context }: any) => {
     const r = context?.membership?.role;
     if (r === "atendente") throw redirect({ to: "/app/dashboard" });
@@ -37,7 +47,7 @@ const DEFAULTS: any = {
   estilo_comunicacao: "Humano, simpático, consultivo e direto.",
   sobre_empresa: "", produtos_servicos: "", pode_fazer: "",
   nao_pode_fazer: "Inventar preço, prazo ou política que não está no prompt.",
-  telefone_transferencia: "", palavra_pausar: "/pausar", palavra_despausar: "/despausar",
+  telefone_transferencia: "", tempo_pausa_minutos: 30,
   segundos_buffer: 8, responder_em_partes: true,
   segmento: "", descricao_negocio: "", diferenciais: "", publico_alvo: "", regiao_horario: "",
   ofertas: "", cupom: "", como_vender: "", objecoes: "", formas_pagamento: "", ticket_medio: "",
@@ -544,11 +554,23 @@ function AgentePage() {
                   <Area label="O que PODE fazer" value={cfg.pode_fazer} onChange={(v) => up("pode_fazer", v)} rows={4} />
                   <Area label="O que NÃO pode fazer" value={cfg.nao_pode_fazer} onChange={(v) => up("nao_pode_fazer", v)} rows={4} />
                 </div>
-                <div className="grid sm:grid-cols-3 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <Field label="Telefone p/ transferência" value={cfg.telefone_transferencia} onChange={(v) => up("telefone_transferencia", v)} />
-                  <Field label="Palavra para pausar" value={cfg.palavra_pausar} onChange={(v) => up("palavra_pausar", v)} />
-                  <Field label="Palavra para despausar" value={cfg.palavra_despausar} onChange={(v) => up("palavra_despausar", v)} />
+                  <div className="space-y-1.5">
+                    <Label>Retomar IA após atendimento humano</Label>
+                    <Select value={String(cfg.tempo_pausa_minutos)} onValueChange={(v) => up("tempo_pausa_minutos", Number(v))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {IA_PAUSE_MINUTES.map((minutes) => (
+                          <SelectItem key={minutes} value={String(minutes)}>{pauseMinutesLabel(minutes)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Quando alguém da equipe responder pelo WhatsApp, a IA pausa imediatamente e volta sozinha após esse tempo. Não é preciso digitar comandos.
+                </p>
                 <SliderRow label="Esperar antes de responder (segundos)" v={cfg.segundos_buffer} max={20} on={(v) => up("segundos_buffer", v)} unit="s" />
                 <Toggle label="Responder em partes (1-3 bolhas)" v={cfg.responder_em_partes} on={(v) => up("responder_em_partes", v)} />
               </Section>

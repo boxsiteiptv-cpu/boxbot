@@ -2,3 +2,6 @@
 
 - [x] Adicionar exclusão confirmada do contato na tela **Conversas**, limitada à empresa e removendo apenas os dados relacionados àquele número.
 - [x] Testar a exclusão no fluxo real sem afetar outros contatos, empresas ou integrações.
+- [x] Substituir palavras de pausa por pausa imediata no atendimento humano e retorno automático após 10, 20, 30 ou 60 minutos.
+- [x] Impedir que respostas enviadas pela própria plataforma sejam confundidas com atendimento humano.
+- [x] Testar pausa, retorno automático, ausência dos comandos e telas de ajuste fino.

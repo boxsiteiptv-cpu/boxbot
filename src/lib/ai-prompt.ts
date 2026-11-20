@@ -27,8 +27,7 @@ export interface AgentConfig {
   pode_fazer: string;
   nao_pode_fazer: string;
   telefone_transferencia: string;
-  palavra_pausar: string;
-  palavra_despausar: string;
+  tempo_pausa_minutos?: number;
 
   // Prompt personalizado (substitui as instruções geradas quando ativo)
   prompt_personalizado?: string;

@@ -122,6 +122,7 @@ export type Database = {
           sobre_empresa: string
           tamanho_resposta: string
           telefone_transferencia: string
+          tempo_pausa_minutos: number
           ticket_medio: string
           tom: number
           updated_at: string
@@ -187,6 +188,7 @@ export type Database = {
           sobre_empresa?: string
           tamanho_resposta?: string
           telefone_transferencia?: string
+          tempo_pausa_minutos?: number
           ticket_medio?: string
           tom?: number
           updated_at?: string
@@ -252,6 +254,7 @@ export type Database = {
           sobre_empresa?: string
           tamanho_resposta?: string
           telefone_transferencia?: string
+          tempo_pausa_minutos?: number
           ticket_medio?: string
           tom?: number
           updated_at?: string
@@ -355,6 +358,30 @@ export type Database = {
           id?: boolean
           super_admin_emails?: string[]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      app_outbound_echo: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          numero: string
+          texto: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          numero: string
+          texto: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          numero?: string
+          texto?: string
         }
         Relationships: []
       }
@@ -823,6 +850,7 @@ export type Database = {
           company_id: string
           numero: string
           pausado: boolean
+          pausado_ate: string | null
           updated_at: string
           user_id: string
         }
@@ -830,6 +858,7 @@ export type Database = {
           company_id: string
           numero: string
           pausado?: boolean
+          pausado_ate?: string | null
           updated_at?: string
           user_id: string
         }
@@ -837,6 +866,7 @@ export type Database = {
           company_id?: string
           numero?: string
           pausado?: boolean
+          pausado_ate?: string | null
           updated_at?: string
           user_id?: string
         }

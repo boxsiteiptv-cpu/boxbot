@@ -148,10 +148,17 @@ export async function evoSetWebhook(instanceName: string, webhookUrl: string) {
 }
 
 export async function evoSendText(instanceName: string, number: string, text: string) {
-  return evo(`/message/sendText/${encodeURIComponent(instanceName)}`, {
-    method: "POST",
-    json: { number, text },
-  });
+  const { registerAppOutboundEcho, discardAppOutboundEcho } = await import("./app-outbound.server");
+  const echoId = await registerAppOutboundEcho(instanceName, number, text);
+  try {
+    return await evo(`/message/sendText/${encodeURIComponent(instanceName)}`, {
+      method: "POST",
+      json: { number, text },
+    });
+  } catch (error) {
+    await discardAppOutboundEcho(echoId);
+    throw error;
+  }
 }
 
 export async function evoSendPresence(instanceName: string, number: string, presence: "composing" | "paused" | "available", delayMs = 1500) {

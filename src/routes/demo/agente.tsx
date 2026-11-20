@@ -13,7 +13,16 @@ import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { buildSystemPrompt } from "@/lib/ai-prompt";
 
 export const Route = createFileRoute("/demo/agente")({
-  head: () => ({ meta: [{ title: `${brand.name} — Agente IA (demo)` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Demonstração do agente IA` },
+      { name: "description", content: "Conheça a configuração do agente IA e a pausa automática durante o atendimento humano." },
+      { property: "og:title", content: `${brand.name} — Demonstração do agente IA` },
+      { property: "og:description", content: "Conheça a configuração do agente IA e a pausa automática durante o atendimento humano." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AgenteDemo,
 });
 
@@ -34,8 +43,7 @@ const CFG: any = {
   apresentacao: "Oi! Aqui é a Vivi, da Clínica Vitalis 💜 Como posso te ajudar hoje?",
   tamanho_resposta: "curtas",
   telefone_transferencia: "+55 11 99999-0000",
-  palavra_pausar: "/pausar",
-  palavra_despausar: "/despausar",
+  tempo_pausa_minutos: 30,
   responder_em_partes: true,
   usar_emojis: true,
   tom: 70,
@@ -246,15 +254,18 @@ function AgenteDemo() {
                   <Label>Telefone para transferir atendimento</Label>
                   <Input readOnly value={CFG.telefone_transferencia} />
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Palavra para pausar IA</Label>
-                    <Input readOnly value={CFG.palavra_pausar} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Palavra para despausar</Label>
-                    <Input readOnly value={CFG.palavra_despausar} />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Retomar IA após atendimento humano</Label>
+                  <Select value={String(CFG.tempo_pausa_minutos)} disabled>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 minutos</SelectItem>
+                      <SelectItem value="20">20 minutos</SelectItem>
+                      <SelectItem value="30">30 minutos</SelectItem>
+                      <SelectItem value="60">1 hora</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Ao um humano responder pelo WhatsApp, a IA pausa na hora e volta sozinha após o tempo escolhido.</p>
                 </div>
                 <div className="flex items-center justify-between rounded-xl border border-border bg-muted p-3">
                   <span className="text-sm font-medium">Responder em partes (1-3 bolhas)</span>

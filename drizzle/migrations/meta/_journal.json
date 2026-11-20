@@ -50,6 +50,20 @@
       "when": 1795207399819,
       "tag": "0006_delete_company_contact_master_access",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795207780639,
+      "tag": "0007_automatic_ai_pause_timeout",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795207921540,
+      "tag": "0008_delete_contact_outbound_echoes",
+      "breakpoints": true
     }
   ]
 }

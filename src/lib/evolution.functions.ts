@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequest } from "@tanstack/react-start/server";
+import { calculatePauseUntil } from "./ia-pause";
 
 function deriveInstanceName(companyId: string) {
   return `atendezap_${companyId.replace(/-/g, "").slice(0, 16)}`;
@@ -234,6 +235,23 @@ export const sendWhatsappText = createServerFn({ method: "POST" })
     }
     const { assertWithinLimit } = await import("./plan-limits.server");
     await assertWithinLimit(companyId, "mensagens");
+    const { data: pauseCfg } = await supabase
+      .from("agent_config")
+      .select("tempo_pausa_minutos")
+      .eq("company_id", companyId)
+      .maybeSingle();
+    const { error: pauseError } = await supabase.from("contact_pause").upsert(
+      {
+        company_id: companyId,
+        user_id: userId,
+        numero: data.numero,
+        pausado: true,
+        pausado_ate: calculatePauseUntil(pauseCfg?.tempo_pausa_minutos),
+      },
+      { onConflict: "company_id,numero" },
+    );
+    if (pauseError) throw new Error("Não foi possível pausar a IA para o atendimento humano.");
+
     const { evoSendText } = await import("./evolution.server");
     try { await evoSendText(inst.instance_name, data.numero, data.texto); }
     catch (e: any) { throw new Error(`Falha ao enviar: ${e?.message ?? e}`); }
@@ -243,11 +261,6 @@ export const sendWhatsappText = createServerFn({ method: "POST" })
       direcao: "saida", autor: "humano", texto: data.texto,
     });
     if (error) throw new Error(error.message);
-    // Pause IA on this contact (humano assumed)
-    await supabase.from("contact_pause").upsert(
-      { company_id: companyId, user_id: userId, numero: data.numero, pausado: true },
-      { onConflict: "company_id,numero" },
-    );
     return { ok: true };
   });
 
@@ -257,12 +270,27 @@ export const setContactIaActive = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const companyId = await resolveCompanyId(supabase, userId);
+    let pausadoAte: string | null = null;
+    if (!data.ativa) {
+      const { data: pauseCfg } = await supabase
+        .from("agent_config")
+        .select("tempo_pausa_minutos")
+        .eq("company_id", companyId)
+        .maybeSingle();
+      pausadoAte = calculatePauseUntil(pauseCfg?.tempo_pausa_minutos);
+    }
     const { error } = await supabase.from("contact_pause").upsert(
-      { company_id: companyId, user_id: userId, numero: data.numero, pausado: !data.ativa },
+      {
+        company_id: companyId,
+        user_id: userId,
+        numero: data.numero,
+        pausado: !data.ativa,
+        pausado_ate: pausadoAte,
+      },
       { onConflict: "company_id,numero" },
     );
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { ok: true, pausado_ate: pausadoAte };
   });
 
 export const testAiReply = createServerFn({ method: "POST" })

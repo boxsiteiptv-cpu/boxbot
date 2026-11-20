@@ -19,9 +19,19 @@ import { generateAgentConfig, analyzeBusinessBrief, type BriefQuestion } from "@
 import { CustomPromptCard } from "@/components/custom-prompt-card";
 import { SpecialistsCard } from "@/components/specialists-card";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
+import { IA_PAUSE_MINUTES, normalizeIaPauseMinutes, pauseMinutesLabel } from "@/lib/ia-pause";
 
 export const Route = createFileRoute("/app/agente")({
-  head: () => ({ meta: [{ title: `${brand.name} — Agente IA` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Agente IA` },
+      { name: "description", content: "Configure o atendimento da IA, o prompt personalizado e a pausa com retorno automático." },
+      { property: "og:title", content: `${brand.name} — Agente IA` },
+      { property: "og:description", content: "Configure o atendimento da IA, o prompt personalizado e a pausa com retorno automático." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   beforeLoad: ({ context }: any) => {
     const r = context?.membership?.role;
     if (r === "atendente") throw redirect({ to: "/app/dashboard" });
@@ -58,8 +68,7 @@ function AgentePage() {
   // Ajustes finos
   const [tamanhoResposta, setTamanhoResposta] = useState<"curtas" | "medias" | "longas">("curtas");
   const [telefone, setTelefone] = useState("");
-  const [palavraPausar, setPalavraPausar] = useState("/pausar");
-  const [palavraDespausar, setPalavraDespausar] = useState("/despausar");
+  const [tempoPausaMinutos, setTempoPausaMinutos] = useState(30);
   const [responderEmPartes, setResponderEmPartes] = useState(true);
 
   const [testMsg, setTestMsg] = useState("Oi, vocês entregam aqui?");
@@ -74,8 +83,7 @@ function AgentePage() {
       setCfg(data);
       setTamanhoResposta((data.tamanho_resposta as any) || "curtas");
       setTelefone(data.telefone_transferencia || "");
-      setPalavraPausar(data.palavra_pausar || "/pausar");
-      setPalavraDespausar(data.palavra_despausar || "/despausar");
+      setTempoPausaMinutos(normalizeIaPauseMinutes(data.tempo_pausa_minutos));
       setResponderEmPartes(data.responder_em_partes ?? true);
       setPromptPreview(buildSystemPrompt(data as any, { responderEmPartes: data.responder_em_partes ?? true, produtos: [] }));
     } else if (data) {
@@ -142,8 +150,7 @@ function AgentePage() {
       ...cfg,
       tamanho_resposta: tamanhoResposta,
       telefone_transferencia: telefone,
-      palavra_pausar: palavraPausar,
-      palavra_despausar: palavraDespausar,
+      tempo_pausa_minutos: tempoPausaMinutos,
       responder_em_partes: responderEmPartes,
     };
     const { user_id: _u, company_id: _c, updated_at: _ua, ...rest } = payload;
@@ -378,15 +385,19 @@ function AgentePage() {
                   <Label>Telefone para transferir atendimento</Label>
                   <Input value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="+55 11 99999-0000" />
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Palavra para pausar IA</Label>
-                    <Input value={palavraPausar} onChange={(e) => setPalavraPausar(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Palavra para despausar</Label>
-                    <Input value={palavraDespausar} onChange={(e) => setPalavraDespausar(e.target.value)} />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Retomar IA após atendimento humano</Label>
+                  <Select value={String(tempoPausaMinutos)} onValueChange={(v) => setTempoPausaMinutos(Number(v))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {IA_PAUSE_MINUTES.map((minutes) => (
+                        <SelectItem key={minutes} value={String(minutes)}>{pauseMinutesLabel(minutes)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Quando alguém da equipe responder pelo WhatsApp, a IA pausa imediatamente e volta sozinha após esse tempo. Não é preciso digitar comandos.
+                  </p>
                 </div>
                 <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--panel-2)] p-3">
                   <span className="text-sm font-medium">Responder em partes (1-3 bolhas)</span>

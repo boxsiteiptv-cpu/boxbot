@@ -15,6 +15,7 @@ import { sendWhatsappText, setContactIaActive } from "@/lib/evolution.functions"
 import { LeadDrawer, type LeadCard, type Stage, type Member } from "@/components/crm/lead-drawer";
 import { listTemplates, type MessageTemplate } from "@/lib/templates.functions";
 import { deleteContact } from "@/lib/plan.functions";
+import { isPauseActive } from "@/lib/ia-pause";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -110,7 +111,11 @@ function ConversasPage() {
         () => { void loadPauses(companyId); },
       )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    const pauseRefresh = window.setInterval(() => { void loadPauses(companyId); }, 30_000);
+    return () => {
+      window.clearInterval(pauseRefresh);
+      supabase.removeChannel(ch);
+    };
   }, [companyId, active]);
 
   useEffect(() => {
@@ -135,9 +140,9 @@ function ConversasPage() {
 
 
   async function loadPauses(cid: string) {
-    const { data } = await supabase.from("contact_pause").select("numero,pausado").eq("company_id", cid);
+    const { data } = await supabase.from("contact_pause").select("numero,pausado,pausado_ate").eq("company_id", cid);
     const map: Record<string, boolean> = {};
-    (data ?? []).forEach((r: any) => { map[r.numero] = !!r.pausado; });
+    (data ?? []).forEach((r: any) => { map[r.numero] = isPauseActive(r.pausado, r.pausado_ate); });
     setPauses(map);
   }
 
