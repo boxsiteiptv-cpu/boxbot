@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Loader2, Plus, Copy, Check } from "lucide-react";
 import { brand } from "@/config/brand";
 import { createCompanyWithOwner, listPlansBasic } from "@/lib/master.functions";
+import { planIntervalLabel } from "@/lib/plan-interval";
 
 export const Route = createFileRoute("/master/nova-empresa")({
   head: () => ({ meta: [{ title: `${brand.name} — Nova empresa` }] }),
@@ -121,7 +122,7 @@ function NovaEmpresa() {
                       {sel && <Check className="size-4 text-primary" />}
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">
-                      {fmt(p.preco_cents, p.moeda)}<span className="text-xs">/{p.intervalo === "month" ? "mês" : "ano"}</span>
+                      {fmt(p.preco_cents, p.moeda)}<span className="text-xs">/{planIntervalLabel(p.intervalo)}</span>
                     </div>
                   </button>
                 );

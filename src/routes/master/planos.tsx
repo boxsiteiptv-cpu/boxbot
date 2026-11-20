@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { brand } from "@/config/brand";
+import { planIntervalLabel } from "@/lib/plan-interval";
 import { toast } from "sonner";
 import { Plus, Edit3, Star, Loader2, Trash2, Package } from "lucide-react";
 
@@ -24,7 +25,7 @@ type Plan = {
   descricao: string | null;
   preco_cents: number;
   moeda: string;
-  intervalo: "month" | "year";
+  intervalo: "month" | "semester" | "year";
   trial_days: number;
   limite_mensagens: number;
   limite_instancias: number;
@@ -162,7 +163,7 @@ function PlanosPage() {
                 <div className="text-right">
                   <div className="text-2xl font-bold">
                     {formatBRL(p.preco_cents, p.moeda)}
-                    <span className="text-xs text-muted-foreground font-normal">/{p.intervalo === "month" ? "mês" : "ano"}</span>
+                    <span className="text-xs text-muted-foreground font-normal">/{planIntervalLabel(p.intervalo)}</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground">{p.trial_days}d trial</div>
                 </div>
@@ -218,6 +219,7 @@ function PlanosPage() {
               <Field label="Intervalo">
                 <select className="w-full h-10 px-3 rounded-md border bg-background text-sm" value={editing.intervalo ?? "month"} onChange={(e) => setEditing({ ...editing, intervalo: e.target.value as any })}>
                   <option value="month">Mensal</option>
+                  <option value="semester">Semestral</option>
                   <option value="year">Anual</option>
                 </select>
               </Field>

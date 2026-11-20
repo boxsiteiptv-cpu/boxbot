@@ -14,6 +14,7 @@ import { Loader2, Save, CreditCard, Sparkles, AlertTriangle, Download, Shield, W
 import { brand } from "@/config/brand";
 import { trialDaysLeft } from "@/lib/tenant";
 import { planCheckoutUrl } from "@/lib/plan-checkout";
+import { planIntervalLabel } from "@/lib/plan-interval";
 import { TemplatesTab } from "@/components/config/templates-tab";
 import { HorariosTab } from "@/components/config/horarios-tab";
 import { listAuditLog, exportLgpd } from "@/lib/security.functions";
@@ -439,7 +440,7 @@ function PlanoCard({ company, sub }: { company: any; sub: any }) {
           <>
             <div className="text-2xl font-bold">{sub.plan.nome}</div>
             <div className="text-sm text-muted-foreground">
-              {fmtBRL(sub.plan.preco_cents, sub.plan.moeda)}/{sub.plan.intervalo === "month" ? "mês" : "ano"}
+              {fmtBRL(sub.plan.preco_cents, sub.plan.moeda)}/{planIntervalLabel(sub.plan.intervalo)}
             </div>
           </>
         ) : (

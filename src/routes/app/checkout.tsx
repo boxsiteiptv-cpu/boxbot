@@ -14,6 +14,7 @@ import { createCheckoutCompany } from "@/lib/checkout.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { trialDaysLeft } from "@/lib/tenant";
 import { checkoutConfirmationMode } from "@/lib/plan-checkout";
+import { planIntervalLabel } from "@/lib/plan-interval";
 
 type Search = { plano?: string };
 
@@ -23,6 +24,7 @@ type Plano = {
   nome: string;
   descricao: string | null;
   preco_cents: number;
+  intervalo: string;
   trial_days: number;
   checkout_url: string | null;
   destaque: boolean;
@@ -261,7 +263,7 @@ function CheckoutPage() {
                       </div>
                       <div className="flex items-baseline gap-1">
                         <span className="font-display text-4xl font-bold">{formatBRL(p.preco_cents)}</span>
-                        <span className="text-muted-foreground text-sm">/mês</span>
+                        <span className="text-muted-foreground text-sm">/{planIntervalLabel(p.intervalo)}</span>
                       </div>
                       <p className="text-sm text-muted-foreground mt-2 min-h-[2.5rem]">{p.descricao}</p>
                       {!paywallMode && (
@@ -331,7 +333,7 @@ function CheckoutPage() {
                     </div>
                     <p className="text-sm text-muted-foreground mb-5">
                       Plano selecionado: <span className="font-semibold text-foreground">{plano?.nome}</span> —{" "}
-                      {formatBRL(plano?.preco_cents ?? 0)}/mês. Pix e cartão conforme disponíveis na página de pagamento.
+                      {formatBRL(plano?.preco_cents ?? 0)}/{planIntervalLabel(plano?.intervalo)}. Pix e cartão conforme disponíveis na página de pagamento.
                     </p>
                     <Button
                       onClick={pagarAgora}

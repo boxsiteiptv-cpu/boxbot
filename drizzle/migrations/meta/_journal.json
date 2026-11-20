@@ -15,6 +15,13 @@
       "when": 1795197741033,
       "tag": "0001_restrict_plan_authenticated_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795203538574,
+      "tag": "0002_allow_semester_plan_interval",
+      "breakpoints": true
     }
   ]
 }

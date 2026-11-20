@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { brand } from "@/config/brand";
 import { Loader2, Search, CreditCard, Building2 } from "lucide-react";
 import { listMasterSubscriptions } from "@/lib/master.functions";
+import { planIntervalLabel } from "@/lib/plan-interval";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/master/assinaturas")({
@@ -153,7 +154,7 @@ function AssinaturasPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{r.plan?.nome ?? "—"}</div>
-                        {r.plan && <div className="text-[11px] text-muted-foreground">{formatBRL(r.plan.preco_cents, r.plan.moeda)}/{r.plan.intervalo === "month" ? "mês" : "ano"}</div>}
+                        {r.plan && <div className="text-[11px] text-muted-foreground">{formatBRL(r.plan.preco_cents, r.plan.moeda)}/{planIntervalLabel(r.plan.intervalo)}</div>}
                       </td>
                       <td className="px-4 py-3">
                         <Badge className={st.cls + " font-medium"}>{st.label}</Badge>
