@@ -10,16 +10,26 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Loader2, Save, CreditCard, Sparkles, AlertTriangle, Download, Shield, Wallet, Lock } from "lucide-react";
+import { Loader2, Save, CreditCard, Sparkles, AlertTriangle, Download, Shield, Wallet, Lock, ExternalLink } from "lucide-react";
 import { brand } from "@/config/brand";
 import { trialDaysLeft } from "@/lib/tenant";
+import { planCheckoutUrl } from "@/lib/plan-checkout";
 import { TemplatesTab } from "@/components/config/templates-tab";
 import { HorariosTab } from "@/components/config/horarios-tab";
 import { listAuditLog, exportLgpd } from "@/lib/security.functions";
 import { finStatus, enableFinanceiro } from "@/lib/financeiro.functions";
 
 export const Route = createFileRoute("/app/configuracoes")({
-  head: () => ({ meta: [{ title: `${brand.name} — Configurações` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Configurações` },
+      { name: "description", content: "Gerencie os dados da empresa, o plano e o pagamento da assinatura no Boxbot." },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: `${brand.name} — Configurações` },
+      { property: "og:description", content: "Gerencie os dados da empresa, o plano e o pagamento da assinatura no Boxbot." },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   beforeLoad: ({ context }: any) => {
     const r = context?.membership?.role;
     if (r === "atendente") throw redirect({ to: "/app/dashboard" });
@@ -57,7 +67,7 @@ function ConfigPage() {
       void (async () => {
         const { data } = await supabase
           .from("subscription")
-          .select("*, plan:plan(id,nome,preco_cents,moeda,intervalo)")
+          .select("*, plan:plan(id,nome,slug,preco_cents,moeda,intervalo,checkout_url)")
           .eq("company_id", companyId)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -408,6 +418,7 @@ function PlanoCard({ company, sub }: { company: any; sub: any }) {
   const isTrial = status === "trial" || sub?.status === "trialing";
   const isActive = status === "ativo" || sub?.status === "active";
   const isExpired = isTrial && days <= 0;
+  const checkoutUrl = planCheckoutUrl(sub?.plan?.checkout_url);
 
   return (
     <div className="grid md:grid-cols-2 gap-4 max-w-3xl">
@@ -442,9 +453,9 @@ function PlanoCard({ company, sub }: { company: any; sub: any }) {
             {isExpired ? <AlertTriangle className="size-4 mt-0.5" /> : <Sparkles className="size-4 mt-0.5" />}
             <div>
               {isExpired ? (
-                <>Seu período de teste terminou. Cadastre o cartão para continuar usando.</>
+                <>Seu período de teste terminou. Pague a assinatura para continuar usando.</>
               ) : (
-                <>Restam <b>{days} {days === 1 ? "dia" : "dias"}</b> de teste. Cadastre o cartão antes do fim do prazo para não interromper.</>
+                <>Restam <b>{days} {days === 1 ? "dia" : "dias"}</b> de teste. Pague a assinatura antes do fim do prazo para não interromper.</>
               )}
             </div>
           </div>
@@ -454,9 +465,7 @@ function PlanoCard({ company, sub }: { company: any; sub: any }) {
       <Card className="p-5 space-y-3">
         <h2 className="font-semibold">Gerenciar pagamento</h2>
         <p className="text-sm text-muted-foreground">
-          {isActive
-            ? "Você pode trocar de plano ou atualizar o cartão a qualquer momento."
-            : "Cadastre seu cartão para ativar o plano. Pode cancelar quando quiser."}
+          O pagamento é feito no checkout externo do plano. Após pagar, envie o comprovante ao responsável para conferência e ativação.
         </p>
         {sub?.payment_method_brand && (
           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -464,13 +473,36 @@ function PlanoCard({ company, sub }: { company: any; sub: any }) {
           </div>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button asChild>
-            <Link to="/app/checkout" search={{ plano: sub?.plan?.nome?.toLowerCase() } as any}>
-              <CreditCard className="size-4 mr-1.5" />
-              {isActive ? "Trocar de plano" : "Cadastrar cartão e ativar"}
-            </Link>
-          </Button>
+          {sub?.plan ? (
+            checkoutUrl ? (
+              <Button asChild>
+                <a href={checkoutUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="size-4 mr-1.5" /> Pagar assinatura
+                </a>
+              </Button>
+            ) : (
+              <Button disabled>
+                <ExternalLink className="size-4 mr-1.5" /> Link de pagamento não configurado
+              </Button>
+            )
+          ) : (
+            <Button asChild>
+              <Link to="/app/checkout">Escolher plano</Link>
+            </Button>
+          )}
+          {sub?.plan && (
+            <Button variant="outline" asChild>
+              <Link to="/app/checkout" search={{ plano: sub.plan.slug } as any}>
+                {isActive ? "Trocar de plano" : "Ver outros planos"}
+              </Link>
+            </Button>
+          )}
         </div>
+        {sub?.plan && !checkoutUrl && (
+          <p className="text-xs text-muted-foreground">
+            O dono precisa configurar o link deste plano em Master → Planos.
+          </p>
+        )}
       </Card>
     </div>
   );
