@@ -380,3 +380,44 @@ export const getCompanyDetails = createServerFn({ method: "POST" })
       },
     };
   });
+
+// Ativação manual (pagamento por link conferido pelo Master). Não depende de webhook.
+export const setManualSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; planId: string | null; status: string; validade: string | null }) => {
+    const allowed = ["ativo", "pendente", "suspenso", "trial"];
+    if (!allowed.includes(d.status)) throw new Error("Status inválido");
+    if (d.validade && isNaN(new Date(d.validade).getTime())) throw new Error("Validade inválida");
+    return { companyId: String(d.companyId), planId: d.planId || null, status: d.status, validade: d.validade || null };
+  })
+  .handler(async ({ context, data }) => {
+    await assertSuper(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const validadeIso = data.validade ? new Date(`${data.validade}T23:59:59`).toISOString() : null;
+    const companyPatch: Record<string, unknown> = { status_cobranca: data.status };
+    if (data.status === "trial" && validadeIso) companyPatch.trial_ate = validadeIso;
+    const { error: cErr } = await supabaseAdmin.from("company").update(companyPatch as any).eq("id", data.companyId);
+    if (cErr) throw cErr;
+    const subStatus = { ativo: "active", pendente: "past_due", suspenso: "canceled", trial: "trialing" }[data.status]!;
+    const { data: existing } = await supabaseAdmin
+      .from("subscription").select("id").eq("company_id", data.companyId)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const subPatch: Record<string, unknown> = {
+      plan_id: data.planId,
+      status: subStatus,
+      current_period_end: validadeIso,
+    };
+    if (existing?.id) {
+      const { error } = await supabaseAdmin.from("subscription").update(subPatch as any).eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseAdmin.from("subscription")
+        .insert({ ...subPatch, company_id: data.companyId, provider: "manual" } as any);
+      if (error) throw error;
+    }
+    if (data.planId) {
+      const { data: p } = await supabaseAdmin.from("plan").select("slug").eq("id", data.planId).maybeSingle();
+      if (p?.slug) await supabaseAdmin.from("company").update({ selected_plan_slug: p.slug }).eq("id", data.companyId);
+    }
+    return { ok: true };
+  });

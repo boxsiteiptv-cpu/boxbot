@@ -184,7 +184,6 @@ function CheckoutPage() {
     }
     const url = buildCheckoutUrl(plano.checkout_url, ctx.user.email, ctx.company?.id ?? null);
     window.open(url, "_blank", "noopener,noreferrer");
-    setWaiting(true);
   }
 
   const headerBadge = paywallMode
@@ -194,7 +193,7 @@ function CheckoutPage() {
     ? "Ative seu plano para continuar"
     : "Comece grátis em segundos";
   const headerSubtitle = paywallMode
-    ? "Seus dados ficam aqui esperando. Assim que o pagamento for confirmado, seu acesso é liberado automaticamente."
+    ? "Seus dados ficam aqui esperando. Seu acesso é liberado assim que o pagamento for conferido pelo responsável."
     : "Escolha um plano para começar. Você não precisa pagar agora — só vai cobrar no final do período de teste, se quiser continuar.";
 
   return (
@@ -333,7 +332,7 @@ function CheckoutPage() {
                     </div>
                     <p className="text-sm text-muted-foreground mb-5">
                       Plano selecionado: <span className="font-semibold text-foreground">{plano?.nome}</span> —{" "}
-                      {formatBRL(plano?.preco_cents ?? 0)}/mês. Pagamento por cartão, Pix ou boleto via Kiwify.
+                      {formatBRL(plano?.preco_cents ?? 0)}/mês. Pix e cartão conforme disponíveis na página de pagamento.
                     </p>
                     <Button
                       onClick={pagarAgora}
@@ -342,8 +341,16 @@ function CheckoutPage() {
                       className="w-full md:w-auto min-w-[280px] bg-gradient-brand text-primary-foreground hover:opacity-90 font-semibold"
                     >
                       <ExternalLink className="size-4 mr-2" />
-                      {plano?.checkout_url ? `Assinar ${plano?.nome} agora` : "Plano sem checkout configurado"}
+                      {plano?.checkout_url ? "Pagar assinatura" : "Link de pagamento não configurado"}
                     </Button>
+                    {plano && !plano.checkout_url && (
+                      <p className="text-xs text-destructive mt-3">
+                        O link de pagamento deste plano ainda precisa ser configurado pelo responsável.
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground mt-4">
+                      Após o pagamento, envie o comprovante ao responsável para conferência e ativação.
+                    </p>
                   </>
                 ) : (
                   <>

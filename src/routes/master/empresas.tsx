@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { LogIn, Pause, Play, CalendarClock, Loader2, KeyRound, Eye, Sparkles } from "lucide-react";
 import { brand } from "@/config/brand";
-import { listCompanies, suspendCompany, extendTrial, resetCompanyOwnerPassword, getCompanyDetails } from "@/lib/master.functions";
+import { listCompanies, suspendCompany, extendTrial, resetCompanyOwnerPassword, getCompanyDetails, setManualSubscription } from "@/lib/master.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { adminGrantCredits } from "@/lib/credits.functions";
 
 export const Route = createFileRoute("/master/empresas")({
@@ -242,6 +243,11 @@ function EmpresasPage() {
                 )}
               </Section>
 
+              <ManualActivation
+                detail={detail}
+                onSaved={() => { void openDetails(detail.company.id); void reload(); }}
+              />
+
               <Section title="Usuários">
                 <div className="col-span-2 space-y-1">
                   {detail.members?.length ? detail.members.map((m: any) => (
@@ -292,4 +298,71 @@ function StatusBadge({ s }: { s: string }) {
   if (s === "ativo") return <Badge className="bg-primary">Ativa</Badge>;
   if (s === "trial") return <Badge variant="secondary">Trial</Badge>;
   return <Badge variant="destructive">Suspensa</Badge>;
+}
+
+function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => void }) {
+  const save = useServerFn(setManualSubscription);
+  const [plans, setPlans] = useState<{ id: string; nome: string }[]>([]);
+  const sub = detail.subscription;
+  const [planId, setPlanId] = useState<string>(sub?.plan_id ?? sub?.plan?.id ?? "");
+  const [status, setStatus] = useState<string>(detail.company.status_cobranca ?? "pendente");
+  const initialEnd = sub?.current_period_end ?? (detail.company.status_cobranca === "trial" ? detail.company.trial_ate : null);
+  const [validade, setValidade] = useState<string>(initialEnd ? String(initialEnd).slice(0, 10) : "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    supabase.from("plan").select("id, nome").order("ordem").then(({ data }) => setPlans(data ?? []));
+  }, []);
+
+  async function submit() {
+    if (status === "ativo" && !planId) return toast.error("Escolha o plano antes de ativar.");
+    if (!confirm(`Confirmar: status "${status}"${validade ? `, válido até ${new Date(validade + "T12:00").toLocaleDateString("pt-BR")}` : ""}?`)) return;
+    setSaving(true);
+    try {
+      await save({ data: { companyId: detail.company.id, planId: planId || null, status, validade: validade || null } });
+      toast.success("Assinatura atualizada");
+      onSaved();
+    } catch (e: any) {
+      toast.error(e?.message || "Falha ao salvar");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const sel = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
+  return (
+    <div className="rounded-lg border p-4 space-y-3">
+      <div>
+        <h3 className="font-semibold text-sm">Ativação manual (pagamento por link)</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Use depois de conferir o recebimento. Nada é ativado automaticamente pelo clique no link ou pelo comprovante.
+        </p>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-3">
+        <label className="text-xs space-y-1">
+          <span className="text-muted-foreground">Plano</span>
+          <select className={sel} value={planId} onChange={(e) => setPlanId(e.target.value)}>
+            <option value="">— sem plano —</option>
+            {plans.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+          </select>
+        </label>
+        <label className="text-xs space-y-1">
+          <span className="text-muted-foreground">Status</span>
+          <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="ativo">Ativo (pago)</option>
+            <option value="pendente">Pendente de pagamento</option>
+            <option value="trial">Em teste</option>
+            <option value="suspenso">Suspenso</option>
+          </select>
+        </label>
+        <label className="text-xs space-y-1">
+          <span className="text-muted-foreground">Válido até</span>
+          <Input type="date" value={validade} onChange={(e) => setValidade(e.target.value)} />
+        </label>
+      </div>
+      <Button size="sm" onClick={submit} disabled={saving}>
+        {saving && <Loader2 className="size-3.5 mr-1.5 animate-spin" />}Salvar assinatura
+      </Button>
+    </div>
+  );
 }
