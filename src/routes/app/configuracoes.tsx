@@ -15,7 +15,6 @@ import { brand } from "@/config/brand";
 import { trialDaysLeft } from "@/lib/tenant";
 import { planCheckoutUrl } from "@/lib/plan-checkout";
 import { planIntervalLabel } from "@/lib/plan-interval";
-import { TemplatesTab } from "@/components/config/templates-tab";
 import { HorariosTab } from "@/components/config/horarios-tab";
 import { listAuditLog, exportLgpd } from "@/lib/security.functions";
 import { finStatus, enableFinanceiro } from "@/lib/financeiro.functions";
@@ -121,7 +120,7 @@ function ConfigPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">Configurações <HelpTip text="Dados da empresa, templates de resposta rápida, horário de atendimento, segurança, log de auditoria e exportação LGPD." /></h1>
+        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">Configurações <HelpTip text="Dados da empresa, horário de atendimento, segurança, log de auditoria e exportação LGPD." /></h1>
         <p className="text-sm text-muted-foreground">Empresa, identidade e perfil.</p>
       </div>
       <Tabs defaultValue="plano">
@@ -129,7 +128,6 @@ function ConfigPage() {
           <TabsTrigger value="plano">Plano</TabsTrigger>
           <TabsTrigger value="empresa">Empresa</TabsTrigger>
           <TabsTrigger value="identidade">Identidade</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
           <TabsTrigger value="horarios">Horários</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
           <TabsTrigger value="perfil">Perfil</TabsTrigger>
@@ -147,10 +145,6 @@ function ConfigPage() {
 
         <TabsContent value="plano">
           <PlanoCard company={company} sub={sub} />
-        </TabsContent>
-
-        <TabsContent value="templates">
-          <TemplatesTab />
         </TabsContent>
 
         <TabsContent value="horarios">

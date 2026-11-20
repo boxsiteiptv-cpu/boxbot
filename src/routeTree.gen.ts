@@ -34,6 +34,7 @@ import { Route as AppFinanceiroRouteImport } from './routes/app/financeiro'
 import { Route as AppIntegracoesRouteImport } from './routes/app/integracoes'
 import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppRelatoriosRouteImport } from './routes/app/relatorios'
+import { Route as AppRespostasRapidasRouteImport } from './routes/app/respostas-rapidas'
 import { Route as CsatTokenRouteImport } from './routes/csat.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo/index'
 import { Route as DemoAgenteRouteImport } from './routes/demo/agente'
@@ -186,6 +187,11 @@ const AppOnboardingRoute = AppOnboardingRouteImport.update({
 const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRespostasRapidasRoute = AppRespostasRapidasRouteImport.update({
+  id: '/respostas-rapidas',
+  path: '/respostas-rapidas',
   getParentRoute: () => AppRoute,
 } as any)
 const CsatTokenRoute = CsatTokenRouteImport.update({
@@ -357,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/app/integracoes': typeof AppIntegracoesRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/respostas-rapidas': typeof AppRespostasRapidasRoute
   '/csat/$token': typeof CsatTokenRoute
   '/demo/agente': typeof DemoAgenteRoute
   '/demo/campanhas': typeof DemoCampanhasRoute
@@ -410,6 +417,7 @@ export interface FileRoutesByTo {
   '/app/integracoes': typeof AppIntegracoesRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/respostas-rapidas': typeof AppRespostasRapidasRoute
   '/csat/$token': typeof CsatTokenRoute
   '/demo/agente': typeof DemoAgenteRoute
   '/demo/campanhas': typeof DemoCampanhasRoute
@@ -466,6 +474,7 @@ export interface FileRoutesById {
   '/app/integracoes': typeof AppIntegracoesRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/respostas-rapidas': typeof AppRespostasRapidasRoute
   '/csat/$token': typeof CsatTokenRoute
   '/demo/agente': typeof DemoAgenteRoute
   '/demo/campanhas': typeof DemoCampanhasRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/app/integracoes'
     | '/app/onboarding'
     | '/app/relatorios'
+    | '/app/respostas-rapidas'
     | '/csat/$token'
     | '/demo/agente'
     | '/demo/campanhas'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
     | '/app/integracoes'
     | '/app/onboarding'
     | '/app/relatorios'
+    | '/app/respostas-rapidas'
     | '/csat/$token'
     | '/demo/agente'
     | '/demo/campanhas'
@@ -631,6 +642,7 @@ export interface FileRouteTypes {
     | '/app/integracoes'
     | '/app/onboarding'
     | '/app/relatorios'
+    | '/app/respostas-rapidas'
     | '/csat/$token'
     | '/demo/agente'
     | '/demo/campanhas'
@@ -858,6 +870,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRelatoriosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/respostas-rapidas': {
+      id: '/app/respostas-rapidas'
+      path: '/respostas-rapidas'
+      fullPath: '/app/respostas-rapidas'
+      preLoaderRoute: typeof AppRespostasRapidasRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/csat/$token': {
       id: '/csat/$token'
       path: '/csat/$token'
@@ -1072,6 +1091,7 @@ interface AppRouteChildren {
   AppIntegracoesRoute: typeof AppIntegracoesRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppRelatoriosRoute: typeof AppRelatoriosRoute
+  AppRespostasRapidasRoute: typeof AppRespostasRapidasRoute
   AppAgenteAvancadoRoute: typeof AppAgenteAvancadoRoute
 }
 
@@ -1090,6 +1110,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIntegracoesRoute: AppIntegracoesRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppRelatoriosRoute: AppRelatoriosRoute,
+  AppRespostasRapidasRoute: AppRespostasRapidasRoute,
   AppAgenteAvancadoRoute: AppAgenteAvancadoRoute,
 }
 

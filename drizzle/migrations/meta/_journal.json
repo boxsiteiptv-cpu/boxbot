@@ -64,6 +64,27 @@
       "when": 1795207921540,
       "tag": "0008_delete_contact_outbound_echoes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795208814188,
+      "tag": "0009_personal_quick_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795208900678,
+      "tag": "0010_quick_replies_master_company_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795209101073,
+      "tag": "0011_personal_quick_reply_shortcuts",
+      "breakpoints": true
     }
   ]
 }

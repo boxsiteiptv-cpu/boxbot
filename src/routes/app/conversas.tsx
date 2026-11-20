@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { HelpTip } from "@/components/help-tip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -43,13 +43,6 @@ interface Msg {
 }
 
 type Filter = "todas" | "nao_lidas" | "minhas" | "ia_ativa" | "resolvidas";
-
-const QUICK_REPLIES = [
-  "Olá! Em que posso ajudar?",
-  "Obrigado pelo contato! Vou verificar e já te respondo.",
-  "Pode me passar mais detalhes, por favor?",
-  "Posso te enviar uma proposta?",
-];
 
 type StageWithTipo = Stage & { tipo?: string };
 
@@ -127,13 +120,14 @@ function ConversasPage() {
     try { localStorage.setItem("conv:filter", filter); } catch {}
   }, [filter]);
 
-  // Load templates once
+  // Respostas rápidas pessoais da empresa aberta.
   useEffect(() => {
+    if (!companyId) return;
     void (async () => {
-      try { setTemplates(await fetchTemplates()); } catch {}
+      try { setTemplates(await fetchTemplates({ data: { companyId } })); } catch {}
     })();
     // eslint-disable-next-line
-  }, []);
+  }, [companyId]);
 
   // Keyboard shortcuts attached after `conversations` is declared (see below).
 
@@ -427,14 +421,19 @@ function ConversasPage() {
                 {thread.map((m) => <Bubble key={m.id} m={m} />)}
               </div>
 
-              {/* Quick replies */}
-              <div className="px-4 pt-2 border-t border-[color:var(--hairline)] bg-[color:var(--panel)] flex gap-2 overflow-x-auto">
-                {QUICK_REPLIES.map((q) => (
-                  <button key={q} onClick={() => void sendMsg(q)}
-                    className="shrink-0 text-[12px] px-3 py-1.5 rounded-full bg-[color:var(--panel-2)] hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-text)] text-muted-foreground transition-colors">
-                    {q}
+              {/* Respostas rápidas pessoais */}
+              <div className="px-4 pt-2 border-t border-[color:var(--hairline)] bg-[color:var(--panel)] flex gap-2 overflow-x-auto items-center">
+                {templates.map((template) => (
+                  <button key={template.id} onClick={() => void sendMsg(template.texto)}
+                    title={`/${template.atalho}`}
+                    className="shrink-0 max-w-72 truncate text-[12px] px-3 py-1.5 rounded-full bg-[color:var(--panel-2)] hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-text)] text-muted-foreground transition-colors">
+                    {template.texto}
                   </button>
                 ))}
+                <Link to="/app/respostas-rapidas"
+                  className="shrink-0 text-[12px] px-3 py-1.5 rounded-full border border-dashed border-[color:var(--hairline-strong)] text-muted-foreground hover:text-foreground hover:border-[color:var(--brand)] transition-colors">
+                  {templates.length === 0 ? "+ Cadastrar respostas rápidas" : "+ Gerenciar"}
+                </Link>
               </div>
 
               <form onSubmit={(e) => { e.preventDefault(); void sendMsg(); }}
@@ -475,7 +474,7 @@ function ConversasPage() {
                     }
                   }}
                   onKeyDown={(e) => { if (e.key === "Escape") setShowTemplatePicker(false); }}
-                  placeholder="Digite uma mensagem… (digite / para templates)"
+                  placeholder="Digite uma mensagem… (digite / para respostas rápidas)"
                   disabled={sending}
                   className="flex-1 bg-[color:var(--panel-2)] border border-[color:var(--hairline)] rounded-full px-4 py-2.5 text-sm outline-none focus:border-[color:var(--brand)]/60"
                 />
