@@ -10,6 +10,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const { evoSendText, evoSendPresence } = await import("@/lib/evolution.server");
           const { lovableAiChat } = await import("@/lib/lovable-ai.server");
           const { buildSystemPrompt, parseAiOutput } = await import("@/lib/ai-prompt");
+          const { matchAgentCommand } = await import("@/lib/whatsapp-commands");
 
           const event: string | undefined = payload?.event;
           const instanceName: string | undefined =
@@ -27,7 +28,6 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const remoteJid: string = key.remoteJid || "";
           if (!remoteJid) return new Response("no jid", { status: 200 });
           if (remoteJid.endsWith("@g.us")) return new Response("group", { status: 200 });
-          if (fromMe) return new Response("fromMe", { status: 200 });
 
           const number = remoteJid.split("@")[0];
           const pushName: string | undefined = data?.pushName;
@@ -52,6 +52,31 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           }
           const companyId = (inst as any).company_id as string;
           const userId = (inst as any).user_id as string;
+
+          // Comandos enviados pelo próprio WhatsApp da empresa chegam como fromMe.
+          // Eles precisam ser processados depois de validar a instância e antes de ignorar mensagens próprias.
+          if (fromMe) {
+            const { data: commandCfg } = await supabaseAdmin
+              .from("agent_config")
+              .select("palavra_pausar, palavra_despausar")
+              .eq("company_id", companyId)
+              .maybeSingle();
+            const command = matchAgentCommand(
+              text,
+              commandCfg?.palavra_pausar,
+              commandCfg?.palavra_despausar,
+            );
+            if (!command) return new Response("fromMe", { status: 200 });
+
+            const { error } = await supabaseAdmin
+              .from("contact_pause")
+              .upsert(
+                { company_id: companyId, user_id: userId, numero: number, pausado: command === "pause" },
+                { onConflict: "company_id,numero" },
+              );
+            if (error) throw new Error(`Falha ao salvar comando do atendente: ${error.message}`);
+            return new Response(command === "pause" ? "paused-owner" : "resumed-owner", { status: 200 });
+          }
 
           if (whatsappMessageId) {
             const { data: duplicate } = await (supabaseAdmin as any)
@@ -107,9 +132,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             .eq("company_id", companyId)
             .maybeSingle();
 
-          const palavraPausar = (cfg?.palavra_pausar || "/pausar").toLowerCase().trim();
-          const palavraDespausar = (cfg?.palavra_despausar || "/despausar").toLowerCase().trim();
           const lower = text.toLowerCase().trim();
+          const agentCommand = matchAgentCommand(text, cfg?.palavra_pausar, cfg?.palavra_despausar);
 
           // Carrega etapas e produtos da company (uma vez)
           const [{ data: stagesRows }, { data: produtosRows }] = await Promise.all([
@@ -140,25 +164,21 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             return new Response("opt-out", { status: 200 });
           }
 
-          if (lower === palavraPausar) {
-            await supabaseAdmin
+          if (agentCommand === "pause") {
+            const { error } = await supabaseAdmin
               .from("contact_pause")
               .upsert({ company_id: companyId, user_id: userId, numero: number, pausado: true }, { onConflict: "company_id,numero" });
+            if (error) throw new Error(`Falha ao pausar contato: ${error.message}`);
             return new Response("paused", { status: 200 });
           }
-          if (lower === palavraDespausar) {
-            await supabaseAdmin
+          if (agentCommand === "resume") {
+            const { error } = await supabaseAdmin
               .from("contact_pause")
               .upsert({ company_id: companyId, user_id: userId, numero: number, pausado: false }, { onConflict: "company_id,numero" });
+            if (error) throw new Error(`Falha ao reativar contato: ${error.message}`);
             return new Response("resumed", { status: 200 });
           }
-          const { data: pauseRow } = await supabaseAdmin
-            .from("contact_pause")
-            .select("pausado")
-            .eq("company_id", companyId)
-            .eq("numero", number)
-            .maybeSingle();
-          if (pauseRow?.pausado) {
+          if (await isContactPaused(supabaseAdmin, companyId, number)) {
             await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, stages);
             return new Response("paused-contact", { status: 200 });
           }
@@ -211,6 +231,12 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const bufferSec = Math.max(0, Math.min(20, Number(cfg?.segundos_buffer ?? 8)));
           if (bufferSec > 0) {
             await new Promise((r) => setTimeout(r, bufferSec * 1000));
+          }
+
+          // A pausa pode ter sido enviada enquanto esta mensagem aguardava o buffer.
+          if (await isContactPaused(supabaseAdmin, companyId, number)) {
+            await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, stages);
+            return new Response("paused-contact", { status: 200 });
           }
 
           const { data: newer } = await supabaseAdmin
@@ -351,6 +377,11 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
               const typingMs = Math.min(3000, 1200 + Math.floor(part.length * 35));
               await evoSendPresence(instanceName, number, "composing", typingMs);
               await new Promise((r) => setTimeout(r, typingMs));
+              // Não envia uma resposta que estava em preparação se o atendente pausou a conversa.
+              if (await isContactPaused(supabaseAdmin, companyId, number)) {
+                await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, stages);
+                return new Response("paused-contact", { status: 200 });
+              }
               await evoSendText(instanceName, number, part);
               await supabaseAdmin.from("mensagens").insert({
                 company_id: companyId,
@@ -429,6 +460,17 @@ async function getAiThrottleReason(admin: any, companyId: string, numero: string
   if ((contactRecent.count ?? 0) >= 6) return "contact-rate-limit";
   if ((companyRecent.count ?? 0) >= 20) return "company-rate-limit";
   return null;
+}
+
+async function isContactPaused(admin: any, companyId: string, numero: string) {
+  const { data, error } = await admin
+    .from("contact_pause")
+    .select("pausado")
+    .eq("company_id", companyId)
+    .eq("numero", numero)
+    .maybeSingle();
+  if (error) throw new Error(`Falha ao verificar pausa do contato: ${error.message}`);
+  return !!data?.pausado;
 }
 
 async function upsertCard(
