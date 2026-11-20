@@ -352,7 +352,6 @@ function AgentePage() {
             <SummaryRow label="Não pode fazer" value={cfg?.nao_pode_fazer} multiline />
           </Section>
 
-          {!cfg?.usar_prompt_personalizado && (
           <Collapsible>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] overflow-hidden">
               <CollapsibleTrigger className="w-full flex items-center justify-between p-4 hover:bg-[var(--panel-2)] transition">
@@ -427,6 +426,7 @@ function AgentePage() {
             </p>
           </Section>
 
+          {!cfg?.usar_prompt_personalizado && (
           <Collapsible>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] overflow-hidden">
               <CollapsibleTrigger className="w-full flex items-center justify-between p-4 hover:bg-[var(--panel-2)] transition">
