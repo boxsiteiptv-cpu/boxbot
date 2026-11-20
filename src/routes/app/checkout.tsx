@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -36,7 +36,23 @@ export const Route = createFileRoute("/app/checkout")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     plano: typeof s.plano === "string" ? s.plano : undefined,
   }),
-  head: () => ({ meta: [{ title: `${brand.name} — Escolha seu plano` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Escolha seu plano` },
+      {
+        name: "description",
+        content:
+          "Escolha um plano do AtendeZap e comece com dias grátis sem cartão. WhatsApp, IA e CRM no automático.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: `${brand.name} — Escolha seu plano` },
+      {
+        property: "og:description",
+        content: "Comece grátis em segundos: escolha um plano e conecte seu WhatsApp.",
+      },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CheckoutPage,
 });
 
@@ -184,12 +200,20 @@ function CheckoutPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-6xl mx-auto px-4 py-8 md:py-12">
-        <button
-          onClick={async () => { await supabase.auth.signOut(); window.location.href = "/"; }}
-          className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 mb-6"
-        >
-          <ArrowLeft className="size-3.5" /> Sair
-        </button>
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <Link
+            to="/"
+            className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="size-3.5" /> Voltar ao início
+          </Link>
+          <button
+            onClick={async () => { await supabase.auth.signOut(); window.location.href = "/"; }}
+            className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+          >
+            Sair
+          </button>
+        </div>
 
         <div className="text-center max-w-2xl mx-auto mb-10 md:mb-14">
           <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
