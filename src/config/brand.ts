@@ -2,9 +2,9 @@
 export const brand = {
   name: "Boxbot",
   tagline: "IA que atende seu WhatsApp 24/7 + CRM Kanban",
-  // WhatsApp green
-  primary: "#22C55E",
-  primaryOklch: "0.72 0.18 152",
+  // Coral tecnológico da identidade Boxbot
+  primary: "#E11D48",
+  primaryOklch: "0.58 0.23 15",
 };
 
 // Suporte fixo — usado em rodapé, telas de erro e mensagens de falha.

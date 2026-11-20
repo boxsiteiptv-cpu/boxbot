@@ -24,7 +24,16 @@ type Search = { modo?: "login" | "signup"; plano?: string };
 
 export const Route = createFileRoute("/entrar")({
   ssr: false,
-  head: () => ({ meta: [{ title: `${brand.name} — Começar` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Entrar ou criar conta` },
+      { name: "description", content: "Acesse sua conta Boxbot ou comece seu teste de atendimento com IA no WhatsApp." },
+      { property: "og:title", content: `${brand.name} — Entrar ou criar conta` },
+      { property: "og:description", content: "Atendimento inteligente no WhatsApp e CRM automático." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     modo: s.modo === "login" ? "login" : "signup",
     plano: typeof s.plano === "string" ? s.plano : undefined,
@@ -140,21 +149,21 @@ function EntrarPage() {
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full blur-3xl opacity-40"
-          style={{ background: "radial-gradient(circle, #25D366 0%, transparent 60%)" }}
+          style={{ background: "radial-gradient(circle, var(--brand) 0%, transparent 60%)" }}
         />
         <div
           className="absolute top-[30%] -right-40 h-[700px] w-[700px] rounded-full blur-3xl opacity-25"
-          style={{ background: "radial-gradient(circle, #06b6d4 0%, transparent 65%)" }}
+          style={{ background: "radial-gradient(circle, var(--brand-strong) 0%, transparent 65%)" }}
         />
         <div
           className="absolute bottom-[-200px] left-1/3 h-[500px] w-[500px] rounded-full blur-3xl opacity-20"
-          style={{ background: "radial-gradient(circle, #16A34A 0%, transparent 60%)" }}
+          style={{ background: "radial-gradient(circle, var(--brand-strong) 0%, transparent 60%)" }}
         />
       </div>
 
       <div className="relative z-10 min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
         {/* LEFT — brand pane (hidden on mobile) */}
-        <aside className="hidden lg:flex flex-col justify-between p-10 xl:p-14 border-r border-[color:var(--hairline)] bg-[linear-gradient(160deg,rgba(22,163,74,.10),rgba(34,211,238,.04)_55%,transparent)]">
+        <aside className="hidden lg:flex flex-col justify-between p-10 xl:p-14 border-r border-[color:var(--hairline)] bg-[linear-gradient(160deg,var(--brand-soft),transparent_65%)]">
           <div className="flex items-center gap-3">
             <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="size-4" />
@@ -218,7 +227,7 @@ function EntrarPage() {
               <div
                 aria-hidden
                 className="absolute -top-24 -right-24 size-56 rounded-full blur-3xl opacity-50"
-                style={{ background: "radial-gradient(circle, rgba(22,163,74,.35) 0%, transparent 70%)" }}
+                style={{ background: "radial-gradient(circle, var(--brand-soft-strong) 0%, transparent 70%)" }}
               />
 
               <div className="relative">
@@ -280,7 +289,7 @@ function EntrarPage() {
                     type="submit"
                     disabled={loading}
                     size="lg"
-                    className="w-full h-12 bg-gradient-brand text-primary-foreground hover:opacity-95 font-semibold text-[14.5px] shadow-[0_8px_24px_-10px_rgba(22,163,74,.6)]"
+                    className="w-full h-12 bg-gradient-brand text-primary-foreground hover:opacity-95 font-semibold text-[14.5px] glow-brand"
                   >
                     {loading && <Loader2 className="size-4 mr-2 animate-spin" />}
                     {needsPassword ? "Entrar e continuar" : planInfo ? "Continuar para o pagamento" : "Criar conta grátis"}

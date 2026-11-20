@@ -55,140 +55,143 @@
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ============================================================
-   LIGHT THEME (default :root) — clean & legible
-   ============================================================ */
+/* Tema claro: coral luminoso, superfícies rosé e detalhes tecnológicos. */
 :root {
+  color-scheme: light;
   --radius: 0.9rem;
 
-  --brand: #16A34A;
-  --brand-strong: #15924A;
-  --brand-master: #DC2626;
+  --brand: #E11D48;
+  --brand-strong: #FB7185;
+  --brand-master: #9F1239;
 
-  --bg-deep: #E8EEEA;
-  --panel: #FFFFFF;
-  --panel-2: #F2F6F3;
-  --hairline: rgba(6,22,14,.11);
-  --hairline-strong: rgba(6,22,14,.16);
+  --bg-deep: #FFF7F9;
+  --panel: #FFFCFD;
+  --panel-2: #FFF0F3;
+  --hairline: rgba(91, 18, 40, .12);
+  --hairline-strong: rgba(159, 18, 57, .22);
 
   --surface: var(--panel);
-  --sidebar-bg: #FFFFFF;
+  --sidebar-bg: #FFFBFC;
 
   --background: var(--bg-deep);
-  --foreground: #0A1510;
+  --foreground: #2B111B;
   --card: var(--panel);
-  --card-foreground: #0A1510;
-  --popover: #FFFFFF;
-  --popover-foreground: #0A1510;
+  --card-foreground: #2B111B;
+  --popover: #FFFCFD;
+  --popover-foreground: #2B111B;
 
   --primary: var(--brand);
   --primary-foreground: #FFFFFF;
-  --secondary: #E6EEE9;
-  --secondary-foreground: #0A1510;
-  --muted: #EFF3F0;
-  --muted-foreground: #3C584B;
-  --accent: #E6EEE9;
-  --accent-foreground: #0A1510;
-  --destructive: #DC2626;
+  --secondary: #FFE7EC;
+  --secondary-foreground: #6D1730;
+  --muted: #FFF0F3;
+  --muted-foreground: #76515E;
+  --accent: #FFE7EC;
+  --accent-foreground: #881337;
+  --destructive: #BE123C;
   --destructive-foreground: #FFFFFF;
   --border: var(--hairline);
-  --input: rgba(6,22,14,.13);
+  --input: rgba(159, 18, 57, .18);
   --ring: var(--brand);
 
-  --chart-1: #16A34A;
-  --chart-2: #0EA5E9;
-  --chart-3: #65A30D;
-  --chart-4: #DC2626;
-  --chart-5: #F59E0B;
+  --chart-1: #E11D48;
+  --chart-2: #FB7185;
+  --chart-3: #BE123C;
+  --chart-4: #F59E0B;
+  --chart-5: #9F1239;
 
   --sidebar: var(--sidebar-bg);
-  --sidebar-foreground: #0A1510;
+  --sidebar-foreground: #2B111B;
   --sidebar-primary: var(--brand);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EFF3F0;
-  --sidebar-accent-foreground: #0A1510;
+  --sidebar-accent: #FFF0F3;
+  --sidebar-accent-foreground: #881337;
   --sidebar-border: var(--hairline);
   --sidebar-ring: var(--brand);
 
-  --brand-soft: rgba(22,163,74,.10);
-  --brand-soft-strong: rgba(22,163,74,.18);
-  --brand-text: #15924A;
+  --brand-soft: rgba(225, 29, 72, .09);
+  --brand-soft-strong: rgba(225, 29, 72, .18);
+  --brand-text: #BE123C;
 
-  --shadow-card: 0 1px 3px rgba(6,22,14,.07), 0 1px 2px rgba(6,22,14,.04);
-  --shadow-glow: 0 0 0 1px rgba(22,163,74,.18), 0 8px 24px -10px rgba(22,163,74,.30);
+  --shadow-card: 0 1px 2px rgba(80, 12, 32, .04), 0 12px 32px -22px rgba(190, 18, 60, .28);
+  --shadow-glow: 0 0 0 1px rgba(225, 29, 72, .16), 0 12px 32px -12px rgba(225, 29, 72, .34);
 
   --page-gradient:
-    radial-gradient(900px 500px at 100% -10%, rgba(22,163,74,.05), transparent 60%),
-    radial-gradient(700px 400px at -10% 10%, rgba(22,163,74,.04), transparent 60%),
+    linear-gradient(rgba(190, 18, 60, .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(190, 18, 60, .025) 1px, transparent 1px),
+    radial-gradient(900px 520px at 100% -10%, rgba(251, 113, 133, .17), transparent 62%),
+    radial-gradient(760px 460px at -10% 12%, rgba(225, 29, 72, .09), transparent 62%),
     var(--bg-deep);
+  background-size: 56px 56px, 56px 56px, auto, auto, auto;
 }
 
-/* ============================================================
-   DARK THEME — premium, subtle green glow
-   ============================================================ */
+/* Tema escuro: vinho profundo com coral neon, sem perder contraste. */
 .dark {
   color-scheme: dark;
 
-  --brand: #16A34A;
-  --brand-strong: #3FD27C;
-  --brand-master: #FF5A5A;
+  --brand: #FB7185;
+  --brand-strong: #FDA4AF;
+  --brand-master: #FB7185;
 
-  --bg-deep: #081410;
-  --panel: #101D16;
-  --panel-2: #16271E;
-  --hairline: rgba(255,255,255,.11);
-  --hairline-strong: rgba(255,255,255,.18);
+  --bg-deep: #14090D;
+  --panel: #211016;
+  --panel-2: #2D141D;
+  --hairline: rgba(255, 228, 235, .11);
+  --hairline-strong: rgba(251, 113, 133, .26);
 
   --surface: var(--panel);
-  --sidebar-bg: #0B1410;
+  --sidebar-bg: #1A0C12;
 
   --background: var(--bg-deep);
-  --foreground: #F1F9F4;
+  --foreground: #FFF3F6;
   --card: var(--panel);
-  --card-foreground: #F1F9F4;
+  --card-foreground: #FFF3F6;
   --popover: var(--panel-2);
-  --popover-foreground: #F1F9F4;
+  --popover-foreground: #FFF3F6;
 
   --primary: var(--brand);
-  --primary-foreground: #04140B;
-  --secondary: #16271E;
-  --secondary-foreground: #F1F9F4;
-  --muted: #13211A;
-  --muted-foreground: #B4CEC0;
-  --accent: #16271E;
-  --accent-foreground: #F1F9F4;
-  --destructive: #FF5A5A;
-  --destructive-foreground: #1B0606;
+  --primary-foreground: #3A0714;
+  --secondary: #351824;
+  --secondary-foreground: #FFE4EA;
+  --muted: #2A141C;
+  --muted-foreground: #D5AFBA;
+  --accent: #3A1925;
+  --accent-foreground: #FFE4EA;
+  --destructive: #FB7185;
+  --destructive-foreground: #3A0714;
   --border: var(--hairline);
-  --input: rgba(255,255,255,.12);
+  --input: rgba(255, 228, 235, .15);
   --ring: var(--brand-strong);
 
-  --chart-1: #3FD27C;
-  --chart-2: #22D3EE;
-  --chart-3: #A3E635;
-  --chart-4: #FF5A5A;
-  --chart-5: #F59E0B;
+  --chart-1: #FB7185;
+  --chart-2: #FDA4AF;
+  --chart-3: #F43F5E;
+  --chart-4: #FBBF24;
+  --chart-5: #BE123C;
 
   --sidebar: var(--sidebar-bg);
-  --sidebar-foreground: #F1F9F4;
+  --sidebar-foreground: #FFF3F6;
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: #04140B;
-  --sidebar-accent: #13211A;
-  --sidebar-accent-foreground: #F1F9F4;
+  --sidebar-primary-foreground: #3A0714;
+  --sidebar-accent: #321620;
+  --sidebar-accent-foreground: #FFE4EA;
   --sidebar-border: var(--hairline);
   --sidebar-ring: var(--brand-strong);
 
-  --brand-soft: rgba(22,163,74,.14);
-  --brand-soft-strong: rgba(22,163,74,.22);
-  --brand-text: #3FD27C;
+  --brand-soft: rgba(251, 113, 133, .12);
+  --brand-soft-strong: rgba(251, 113, 133, .24);
+  --brand-text: #FDA4AF;
 
-  --shadow-card: 0 1px 0 rgba(255,255,255,.02) inset, 0 6px 18px -10px rgba(0,0,0,.5);
-  --shadow-glow: 0 0 0 1px rgba(22,163,74,.20), 0 8px 28px -10px rgba(22,163,74,.30);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, .025) inset, 0 16px 34px -20px rgba(0, 0, 0, .7);
+  --shadow-glow: 0 0 0 1px rgba(251, 113, 133, .22), 0 12px 34px -12px rgba(244, 63, 94, .34);
 
   --page-gradient:
-    radial-gradient(1200px 600px at 85% -15%, rgba(22,163,74,.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 15%, rgba(22,163,74,.05), transparent 60%),
+    linear-gradient(rgba(251, 113, 133, .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(251, 113, 133, .025) 1px, transparent 1px),
+    radial-gradient(1100px 620px at 88% -12%, rgba(244, 63, 94, .14), transparent 62%),
+    radial-gradient(900px 540px at -10% 15%, rgba(251, 113, 133, .07), transparent 62%),
     var(--bg-deep);
+  background-size: 56px 56px, 56px 56px, auto, auto, auto;
 }
 
 html, body {
@@ -198,6 +201,11 @@ html, body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--brand-soft-strong);
+  color: var(--foreground);
 }
 
 h1, h2, h3, .font-display {
@@ -214,14 +222,14 @@ label, .label { font-size: 13.5px; font-weight: 600; }
 }
 
 @utility text-gradient-brand {
-  background: linear-gradient(135deg, var(--brand), var(--brand-strong));
+  background: linear-gradient(120deg, var(--brand), var(--brand-strong));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 @utility bg-gradient-brand {
-  background: linear-gradient(135deg, var(--brand), var(--brand-strong));
+  background: linear-gradient(120deg, var(--brand), color-mix(in oklab, var(--brand) 58%, var(--brand-strong)));
 }
 
 @utility glow-brand {
@@ -229,7 +237,7 @@ label, .label { font-size: 13.5px; font-weight: 600; }
 }
 
 @utility panel {
-  background: var(--panel);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--panel) 96%, var(--brand) 4%), var(--panel));
   border: 1px solid var(--hairline);
   border-radius: 1rem;
   box-shadow: var(--shadow-card);

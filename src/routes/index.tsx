@@ -39,6 +39,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Sua IA atende o WhatsApp 24h e organiza o CRM sozinha.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,
@@ -77,15 +79,15 @@ function Landing() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[1400px] z-0 overflow-hidden">
         <div
           className="lp-glow-a hidden md:block absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, #25D366 0%, transparent 60%)" }}
+          style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
         />
         <div
           className="lp-glow-b hidden md:block absolute top-[20%] -right-40 h-[700px] w-[700px] rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, #06b6d4 0%, transparent 65%)" }}
+          style={{ background: "radial-gradient(circle, var(--lp-accent-soft) 0%, transparent 65%)" }}
         />
         <div
           className="lp-glow-c md:hidden absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[420px] rounded-full blur-2xl"
-          style={{ background: "radial-gradient(circle, #25D366 0%, transparent 60%)" }}
+          style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
         />
       </div>
 
@@ -105,78 +107,97 @@ function Landing() {
 
       <style>{`
         html { scroll-behavior: smooth; }
-        .lp-root { font-family: 'Montserrat', system-ui, sans-serif; }
+        .lp-root {
+          font-family: 'Montserrat', system-ui, sans-serif;
+          --lp-accent: #E11D48;
+          --lp-accent-strong: #BE123C;
+          --lp-accent-soft: #FB7185;
+          --lp-accent-rgb: 225,29,72;
+          --lp-on-accent: #FFFFFF;
+        }
         .font-display { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.025em; }
         .font-brand { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 900; letter-spacing: -0.04em; }
         .text-grad {
-          background: linear-gradient(95deg, #25D366 0%, #a3e635 45%, #22d3ee 100%);
+          background: linear-gradient(95deg, var(--lp-accent) 0%, var(--lp-accent-soft) 45%, var(--lp-accent-strong) 100%);
           -webkit-background-clip: text;
           background-clip: text;
           color: transparent;
         }
+        .lp-root .lp-on-accent { color: var(--lp-on-accent) !important; }
         .btn-glow {
-          box-shadow: 0 10px 30px -12px rgba(37,211,102,0.55), 0 0 0 1px rgba(37,211,102,0.35) inset;
+          box-shadow: 0 12px 34px -12px rgba(var(--lp-accent-rgb),0.58), 0 0 0 1px rgba(var(--lp-accent-rgb),0.28) inset;
+          transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+        }
+        .lp-root .btn-glow:hover {
+          transform: translateY(-2px);
+          filter: saturate(1.08) brightness(1.04);
+          box-shadow: 0 18px 42px -14px rgba(var(--lp-accent-rgb),0.68), 0 0 22px -8px rgba(var(--lp-accent-rgb),0.55);
         }
 
         /* ===== LP tokens ===== */
         .lp-root.is-dark {
-          --lp-bg: #04100A;
-          --lp-fg-rgb: 255,255,255;
-          --lp-fg-strong-rgb: 255,255,255;
-          --lp-fg-inv: #0A1510;
-          --lp-glass-bg: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-          --lp-glass-bd: rgba(255,255,255,0.10);
-          --lp-glass-strong-bg: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
-          --lp-glass-strong-bd: rgba(255,255,255,0.14);
-          --lp-header-bg: rgba(4,16,10,0.55);
-          --lp-header-bd: rgba(255,255,255,0.06);
-          --lp-grid: rgba(255,255,255,0.04);
-          --lp-bubble-left-bg: #1b2926;
-          --lp-bubble-left-bd: rgba(255,255,255,0.05);
-          --lp-bubble-left-fg: #FFFFFF;
-          --lp-phone-shell: linear-gradient(180deg,#1a1f1d,#0b0f0d);
-          --lp-phone-shell-bd: rgba(255,255,255,0.08);
-          --lp-phone-screen: #0b1410;
-          --lp-chat-header-bg: #111d18;
-          --lp-chat-header-bd: rgba(255,255,255,0.05);
-          --lp-input-bg: #111d18;
-          --lp-input-pill: #0b1410;
-          --lp-final-bg: linear-gradient(135deg,#0c3a23,#0a1a13);
-          --lp-final-bd: rgba(37,211,102,0.30);
-          --lp-final-shadow: 0 40px 120px -40px rgba(37,211,102,0.6);
+          --lp-accent: #FB7185;
+          --lp-accent-strong: #F43F5E;
+          --lp-accent-soft: #FDA4AF;
+          --lp-accent-rgb: 251,113,133;
+          --lp-on-accent: #3A0714;
+          --lp-bg: #14090D;
+          --lp-fg-rgb: 255,228,235;
+          --lp-fg-strong-rgb: 255,243,246;
+          --lp-fg-inv: #3A0714;
+          --lp-glass-bg: linear-gradient(145deg, rgba(251,113,133,0.07), rgba(33,16,22,0.76));
+          --lp-glass-bd: rgba(251,113,133,0.15);
+          --lp-glass-strong-bg: linear-gradient(145deg, rgba(251,113,133,0.12), rgba(33,16,22,0.90));
+          --lp-glass-strong-bd: rgba(251,113,133,0.24);
+          --lp-header-bg: rgba(20,9,13,0.72);
+          --lp-header-bd: rgba(251,113,133,0.12);
+          --lp-grid: rgba(251,113,133,0.07);
+          --lp-bubble-left-bg: #2D141D;
+          --lp-bubble-left-bd: rgba(251,113,133,0.12);
+          --lp-bubble-left-fg: #FFF3F6;
+          --lp-phone-shell: linear-gradient(180deg,#3A1B27,#180B10);
+          --lp-phone-shell-bd: rgba(251,113,133,0.24);
+          --lp-phone-screen: #1A0C12;
+          --lp-chat-header-bg: #261119;
+          --lp-chat-header-bd: rgba(251,113,133,0.12);
+          --lp-input-bg: #261119;
+          --lp-input-pill: #1A0C12;
+          --lp-final-bg: linear-gradient(135deg,#491526,#1D0D14);
+          --lp-final-bd: rgba(var(--lp-accent-rgb),0.38);
+          --lp-final-shadow: 0 40px 120px -40px rgba(var(--lp-accent-rgb),0.48);
         }
         .lp-root.is-light {
-          --lp-bg: #F5F8F6;
-          --lp-fg-rgb: 6,16,11;
-          --lp-fg-strong-rgb: 0,0,0;
+          --lp-bg: #FFF7F9;
+          --lp-fg-rgb: 82,45,58;
+          --lp-fg-strong-rgb: 43,17,27;
           --lp-fg-inv: #FFFFFF;
-          --lp-glass-bg: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.78));
-          --lp-glass-bd: rgba(10,21,16,0.12);
-          --lp-glass-strong-bg: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.88));
-          --lp-glass-strong-bd: rgba(10,21,16,0.16);
-          --lp-header-bg: rgba(255,255,255,0.82);
-          --lp-header-bd: rgba(10,21,16,0.10);
-          --lp-grid: rgba(10,21,16,0.06);
-          --lp-bubble-left-bg: #EEF3EF;
-          --lp-bubble-left-bd: rgba(10,21,16,0.08);
-          --lp-bubble-left-fg: #050D09;
-          --lp-phone-shell: linear-gradient(180deg,#E2E8E4,#BFCAC3);
-          --lp-phone-shell-bd: rgba(10,21,16,0.12);
-          --lp-phone-screen: #F2F6F3;
-          --lp-chat-header-bg: #FFFFFF;
-          --lp-chat-header-bd: rgba(10,21,16,0.08);
+          --lp-glass-bg: linear-gradient(145deg, rgba(255,255,255,0.94), rgba(255,240,243,0.76));
+          --lp-glass-bd: rgba(159,18,57,0.13);
+          --lp-glass-strong-bg: linear-gradient(145deg, rgba(255,255,255,0.99), rgba(255,231,236,0.88));
+          --lp-glass-strong-bd: rgba(225,29,72,0.22);
+          --lp-header-bg: rgba(255,251,252,0.84);
+          --lp-header-bd: rgba(159,18,57,0.11);
+          --lp-grid: rgba(190,18,60,0.075);
+          --lp-bubble-left-bg: #FFF0F3;
+          --lp-bubble-left-bd: rgba(159,18,57,0.10);
+          --lp-bubble-left-fg: #2B111B;
+          --lp-phone-shell: linear-gradient(180deg,#F9DCE3,#DFA9B7);
+          --lp-phone-shell-bd: rgba(159,18,57,0.20);
+          --lp-phone-screen: #FFF5F7;
+          --lp-chat-header-bg: #FFFCFD;
+          --lp-chat-header-bd: rgba(159,18,57,0.10);
           --lp-input-bg: #FFFFFF;
-          --lp-input-pill: #EEF3EF;
-          --lp-final-bg: linear-gradient(135deg,#E8F6EE,#FFFFFF);
-          --lp-final-bd: rgba(22,163,74,0.30);
-          --lp-final-shadow: 0 40px 120px -40px rgba(22,163,74,0.35);
+          --lp-input-pill: #FFF0F3;
+          --lp-final-bg: linear-gradient(135deg,#FFE7EC,#FFFCFD);
+          --lp-final-bd: rgba(var(--lp-accent-rgb),0.26);
+          --lp-final-shadow: 0 40px 120px -42px rgba(var(--lp-accent-rgb),0.34);
         }
 
         .lp-root { background: var(--lp-bg); color: rgb(var(--lp-fg-strong-rgb)); }
         .lp-root .glass { background: var(--lp-glass-bg); border: 1px solid var(--lp-glass-bd); transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease; }
-        .lp-root .glass:hover { border-color: rgba(37,211,102,0.45); box-shadow: 0 14px 40px -18px rgba(37,211,102,0.35); }
+        .lp-root .glass:hover { border-color: rgba(var(--lp-accent-rgb),0.45); box-shadow: 0 14px 40px -18px rgba(var(--lp-accent-rgb),0.35); }
         .lp-root .glass-strong { background: var(--lp-glass-strong-bg); border: 1px solid var(--lp-glass-strong-bd); transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease; }
-        .lp-root .glass-strong:hover { border-color: rgba(37,211,102,0.55); box-shadow: 0 18px 50px -18px rgba(37,211,102,0.45); }
+        .lp-root .glass-strong:hover { border-color: rgba(var(--lp-accent-rgb),0.55); box-shadow: 0 18px 50px -18px rgba(var(--lp-accent-rgb),0.45); }
         @media (min-width: 768px) {
           .lp-root .glass { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
           .lp-root .glass-strong { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -225,7 +246,7 @@ function Landing() {
           content: '';
           position: absolute; inset: 0;
           border-radius: 9999px;
-          background: #25D366;
+          background: var(--lp-accent);
           animation: dot-pulse 1.8s ease-out infinite;
           opacity: 0.6;
         }
@@ -253,7 +274,7 @@ function Landing() {
           position: absolute; inset: -1px;
           border-radius: inherit;
           padding: 1px;
-          background: linear-gradient(120deg, transparent 30%, rgba(37,211,102,0.6) 50%, transparent 70%);
+          background: linear-gradient(120deg, transparent 30%, rgba(var(--lp-accent-rgb),0.6) 50%, transparent 70%);
           background-size: 200% 100%;
           -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
           -webkit-mask-composite: xor;
@@ -312,8 +333,8 @@ function Header({
           </button>
           <button
             onClick={() => onCta("#planos")}
-            className="text-[15px] font-bold px-5 py-3 rounded-xl text-black btn-glow"
-            style={{ background: "linear-gradient(135deg,#25D366,#16a34a)" }}
+            className="text-[15px] font-bold px-5 py-3 rounded-xl lp-on-accent btn-glow"
+            style={{ background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))" }}
           >
             Ver planos
           </button>
@@ -332,7 +353,7 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
       <div className="mx-auto max-w-7xl grid lg:grid-cols-2 gap-10 md:gap-16 items-center relative">
         <div className="text-center lg:text-left">
           <div className="inline-flex items-center gap-2 text-[13px] px-3.5 py-1.5 rounded-full glass">
-            <span className="relative inline-block size-2 rounded-full bg-[#25D366] dot-pulse" />
+            <span className="relative inline-block size-2 rounded-full bg-[var(--lp-accent)] dot-pulse" />
             <span className="text-white/80 font-semibold">WhatsApp + IA + CRM no automático</span>
           </div>
 
@@ -348,8 +369,8 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
           <div className="mt-8 flex flex-col sm:flex-row flex-wrap gap-3 justify-center lg:justify-start">
             <button
               onClick={() => onCta("#planos")}
-              className="group inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl text-black font-bold text-[16px] btn-glow"
-              style={{ background: "linear-gradient(135deg,#25D366,#16a34a)" }}
+              className="group inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl lp-on-accent font-bold text-[16px] btn-glow"
+              style={{ background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))" }}
             >
               Começar teste grátis
               <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
@@ -363,9 +384,9 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
           </div>
 
           <ul className="mt-7 flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-white/65 font-medium">
-            <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Teste grátis sem cartão</li>
-            <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Conecta em 2 minutos</li>
-            <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Cancele quando quiser</li>
+            <li className="flex items-center gap-1.5"><Check className="size-4 text-[var(--lp-accent)]" /> Teste grátis sem cartão</li>
+            <li className="flex items-center gap-1.5"><Check className="size-4 text-[var(--lp-accent)]" /> Conecta em 2 minutos</li>
+            <li className="flex items-center gap-1.5"><Check className="size-4 text-[var(--lp-accent)]" /> Cancele quando quiser</li>
           </ul>
         </div>
 
@@ -383,7 +404,7 @@ function PhoneMock() {
       {/* glow */}
       <div
         className="absolute -inset-10 rounded-[3rem] blur-3xl opacity-60"
-        style={{ background: "radial-gradient(circle, #25D366 0%, transparent 60%)" }}
+        style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
       />
       {/* phone */}
       <div
@@ -401,13 +422,13 @@ function PhoneMock() {
           </div>
           {/* chat header */}
           <div className="flex items-center gap-3 px-4 py-3" style={{ background: "var(--lp-chat-header-bg)", borderBottom: "1px solid var(--lp-chat-header-bd)" }}>
-            <div className="grid place-items-center size-9 rounded-full text-black font-bold" style={{ background: "linear-gradient(135deg,#25D366,#16a34a)" }}>
+            <div className="grid place-items-center size-9 rounded-full lp-on-accent font-bold" style={{ background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))" }}>
               A
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold truncate">Boxbot • IA</div>
-              <div className="text-[10px] text-[#25D366] flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-[#25D366]" /> online agora
+              <div className="text-[10px] text-[var(--lp-accent)] flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-[var(--lp-accent)]" /> online agora
               </div>
             </div>
           </div>
@@ -420,7 +441,7 @@ function PhoneMock() {
               Perfeito 🤌 Tenho quinta 15h ou sexta 10h. Qual prefere?
             </Bubble>
             <div className="flex items-center gap-2 text-[10px] text-white/50 pl-2 reveal" style={{ animationDelay: "1.6s" }}>
-              <Sparkles className="size-3 text-[#25D366]" />
+              <Sparkles className="size-3 text-[var(--lp-accent)]" />
               respondido pela IA em 3s
             </div>
           </div>
@@ -429,8 +450,8 @@ function PhoneMock() {
             <div className="flex-1 h-9 rounded-full px-4 text-xs text-white/40 grid place-items-start content-center" style={{ background: "var(--lp-input-pill)" }}>
               Mensagem
             </div>
-            <div className="size-9 rounded-full grid place-items-center" style={{ background: "#25D366" }}>
-              <ArrowRight className="size-4 text-black" />
+            <div className="size-9 rounded-full grid place-items-center" style={{ background: "var(--lp-accent)" }}>
+              <ArrowRight className="size-4 lp-on-accent" />
             </div>
           </div>
         </div>
@@ -440,24 +461,24 @@ function PhoneMock() {
       {/* floating CRM card — escondido em telas muito pequenas pra não estourar */}
       <div className="hidden sm:block absolute -left-10 sm:-left-16 bottom-20 glass-strong rounded-2xl p-3.5 w-[220px] shadow-2xl animate-float" style={{ animationDelay: "1.5s" }}>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-white/50 font-semibold">
-          <KanbanSquare className="size-3 text-[#25D366]" />
+          <KanbanSquare className="size-3 text-[var(--lp-accent)]" />
           CRM atualizado
         </div>
         <div className="mt-2 flex items-center gap-2.5">
-          <div className="size-9 rounded-full grid place-items-center font-bold text-black" style={{ background: "#a3e635" }}>M</div>
+          <div className="size-9 rounded-full grid place-items-center font-bold lp-on-accent" style={{ background: "var(--lp-accent-soft)" }}>M</div>
           <div className="min-w-0">
             <div className="text-sm font-semibold truncate">Marina</div>
             <div className="text-[11px] text-white/55 truncate">8 pessoas → Negociando</div>
           </div>
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <div className="h-full w-2/3" style={{ background: "linear-gradient(90deg,#25D366,#a3e635)" }} />
+          <div className="h-full w-2/3" style={{ background: "linear-gradient(90deg,var(--lp-accent),var(--lp-accent-soft))" }} />
         </div>
       </div>
 
       {/* floating badge top */}
       <div className="hidden sm:flex absolute -right-6 sm:-right-10 top-12 glass-strong rounded-xl px-3 py-2 items-center gap-2 shadow-2xl animate-float" style={{ animationDelay: "3s" }}>
-        <span className="size-2 rounded-full bg-[#25D366] dot-pulse relative" />
+        <span className="size-2 rounded-full bg-[var(--lp-accent)] dot-pulse relative" />
         <span className="text-xs font-medium">Lead respondido</span>
       </div>
     </div>
@@ -473,10 +494,10 @@ function Bubble({ children, side, delay }: { children: React.ReactNode; side: "l
       data-reveal
     >
       <div
-        className={`max-w-[78%] px-3 py-2 text-[13px] leading-snug rounded-2xl ${isRight ? "rounded-br-sm text-black" : "rounded-bl-sm"}`}
+        className={`max-w-[78%] px-3 py-2 text-[13px] leading-snug rounded-2xl ${isRight ? "rounded-br-sm lp-on-accent" : "rounded-bl-sm"}`}
         style={
           isRight
-            ? { background: "linear-gradient(135deg,#25D366,#16a34a)", boxShadow: "0 8px 24px -8px rgba(37,211,102,0.5)" }
+            ? { background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))", boxShadow: "0 8px 24px -8px rgba(var(--lp-accent-rgb),0.5)" }
             : { background: "var(--lp-bubble-left-bg)", border: "1px solid var(--lp-bubble-left-bd)", color: "var(--lp-bubble-left-fg)" }
         }
       >
@@ -557,7 +578,7 @@ function HowItWorks() {
           {steps.map((s) => (
             <div key={s.n} className="glass border-sheen rounded-2xl p-7 relative reveal" data-reveal>
               <div className="font-display text-5xl text-white/10 absolute right-5 top-4">{s.n}</div>
-              <div className="size-11 rounded-xl grid place-items-center" style={{ background: "rgba(37,211,102,0.15)", color: "#25D366" }}>
+              <div className="size-11 rounded-xl grid place-items-center" style={{ background: "rgba(var(--lp-accent-rgb),0.15)", color: "var(--lp-accent)" }}>
                 {s.icon}
               </div>
               <h3 className="font-display text-xl mt-4">{s.t}</h3>
@@ -587,7 +608,7 @@ function Features() {
         <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((it) => (
             <div key={it.t} className="glass border-sheen rounded-2xl p-6 hover:-translate-y-1 transition-transform reveal" data-reveal>
-              <div className="size-11 rounded-xl grid place-items-center" style={{ background: "rgba(37,211,102,0.15)", color: "#25D366" }}>
+              <div className="size-11 rounded-xl grid place-items-center" style={{ background: "rgba(var(--lp-accent-rgb),0.15)", color: "var(--lp-accent)" }}>
                 {it.icon}
               </div>
               <h3 className="font-display text-lg mt-4">{it.t}</h3>
@@ -660,10 +681,10 @@ function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plano
                 <div
                   key={pl.slug}
                   className={`relative rounded-2xl p-7 flex flex-col ${pl.destaque ? "glass-strong" : "glass"}`}
-                  style={pl.destaque ? { boxShadow: "0 20px 60px -20px rgba(37,211,102,0.5), 0 0 0 1px rgba(37,211,102,0.4) inset" } : undefined}
+                  style={pl.destaque ? { boxShadow: "0 20px 60px -20px rgba(var(--lp-accent-rgb),0.5), 0 0 0 1px rgba(var(--lp-accent-rgb),0.4) inset" } : undefined}
                 >
                   {pl.destaque && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-full text-black whitespace-nowrap" style={{ background: "linear-gradient(135deg,#25D366,#a3e635)" }}>
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-full lp-on-accent whitespace-nowrap" style={{ background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-soft))" }}>
                       Mais popular
                     </div>
                   )}
@@ -676,8 +697,8 @@ function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plano
                   <ul className="mt-6 space-y-2.5 text-sm flex-1">
                     {features.map((x) => (
                       <li key={x} className="flex gap-2.5">
-                        <span className="mt-0.5 size-4 rounded-full grid place-items-center shrink-0" style={{ background: "rgba(37,211,102,0.2)" }}>
-                          <Check className="size-2.5 text-[#25D366]" strokeWidth={3} />
+                        <span className="mt-0.5 size-4 rounded-full grid place-items-center shrink-0" style={{ background: "rgba(var(--lp-accent-rgb),0.2)" }}>
+                          <Check className="size-2.5 text-[var(--lp-accent)]" strokeWidth={3} />
                         </span>
                         <span className="text-white/80">{x}</span>
                       </li>
@@ -686,9 +707,9 @@ function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plano
                   <button
                     onClick={() => onCta("/entrar", pl.slug)}
                     className={`mt-7 w-full px-4 py-3 rounded-xl font-semibold transition ${
-                      pl.destaque ? "text-black btn-glow" : "glass-strong text-white hover:bg-white/10"
+                      pl.destaque ? "lp-on-accent btn-glow" : "glass-strong text-white hover:bg-white/10"
                     }`}
-                    style={pl.destaque ? { background: "linear-gradient(135deg,#25D366,#16a34a)" } : undefined}
+                    style={pl.destaque ? { background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))" } : undefined}
                   >
                     {pl.trial_days > 0 ? `Começar ${pl.trial_days} dias grátis` : "Escolher este plano"}
                   </button>
@@ -771,7 +792,7 @@ function Faq() {
               <div key={it.q} className="glass border-sheen rounded-2xl overflow-hidden reveal" data-reveal>
                 <button onClick={() => setOpen(isOpen ? null : i)} className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left">
                   <span className="font-semibold">{it.q}</span>
-                  <span className="size-7 grid place-items-center rounded-full shrink-0" style={{ background: "rgba(37,211,102,0.15)", color: "#25D366" }}>
+                  <span className="size-7 grid place-items-center rounded-full shrink-0" style={{ background: "rgba(var(--lp-accent-rgb),0.15)", color: "var(--lp-accent)" }}>
                     {isOpen ? <Minus className="size-4" /> : <Plus className="size-4" />}
                   </span>
                 </button>
@@ -799,7 +820,7 @@ function FinalCta({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plan
         }}
       >
 
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 size-[500px] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle,#25D366,transparent 60%)" }} />
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 size-[500px] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle,var(--lp-accent),transparent 60%)" }} />
         <div className="relative">
           <h2 className="font-display text-4xl sm:text-5xl md:text-7xl leading-[0.98] tracking-tight">
             Pare de perder venda no <span className="text-grad">"oi, sumiu"</span>.
@@ -810,8 +831,8 @@ function FinalCta({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plan
           <div className="mt-10 flex flex-col sm:flex-row flex-wrap justify-center gap-3">
             <button
               onClick={() => onCta("/entrar")}
-              className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-black font-bold text-base sm:text-lg btn-glow"
-              style={{ background: "linear-gradient(135deg,#25D366,#16a34a)" }}
+              className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl lp-on-accent font-bold text-base sm:text-lg btn-glow"
+              style={{ background: "linear-gradient(135deg,var(--lp-accent),var(--lp-accent-strong))" }}
             >
               Começar agora, de graça <ArrowRight className="size-5" />
             </button>
@@ -880,10 +901,10 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: React.ReactN
   // Padronizado: sempre centralizado, maior, com eyebrow em destaque.
   return (
     <div className="reveal text-center" data-reveal>
-      <div className="inline-flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.28em] text-[#25D366] font-bold">
-        <span className="h-px w-10 bg-[#25D366]/60" />
+      <div className="inline-flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.28em] text-[var(--lp-accent)] font-bold">
+        <span className="h-px w-10 bg-[var(--lp-accent)]/60" />
         {eyebrow}
-        <span className="h-px w-10 bg-[#25D366]/60" />
+        <span className="h-px w-10 bg-[var(--lp-accent)]/60" />
       </div>
       <h2 className="font-display text-5xl md:text-7xl font-black leading-[0.98] tracking-tight mt-5 max-w-4xl mx-auto">
         {title}

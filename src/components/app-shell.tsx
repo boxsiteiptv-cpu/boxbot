@@ -71,7 +71,8 @@ export function AppShell({
     navigate({ to: "/entrar", replace: true });
   }
 
-  const primary = company?.primary_color || brand.primary;
+  // A cor da interface é global; a identidade própria da empresa permanece no nome e na logo.
+  const primary = brand.primary;
   const isAdmin = membership?.role === "owner" || membership?.role === "admin";
   const roleLabel =
     membership?.role === "owner" ? "Dono"
