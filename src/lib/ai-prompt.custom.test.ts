@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+// @ts-nocheck -- bun:test types are not installed in this project
+import { describe, it, expect } from "bun:test";
 import { buildSystemPrompt } from "./ai-prompt";
 
 const long = "Regra A\n" + "x".repeat(50000) + "\nRegra final Z";
