@@ -265,7 +265,9 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             .maybeSingle();
 
           const responderEmPartes = cfg?.responder_em_partes ?? true;
-          const system = buildSystemPrompt(cfg ?? {}, {
+          const { routeAgent } = await import("@/lib/agent-router.server");
+          const routed = await routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any);
+          const system = buildSystemPrompt(routed.cfg, {
             responderEmPartes,
             estagioAtual,
             resumoContato,

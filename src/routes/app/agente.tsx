@@ -17,6 +17,7 @@ import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { testAiReply } from "@/lib/evolution.functions";
 import { generateAgentConfig, analyzeBusinessBrief, type BriefQuestion } from "@/lib/agent-ai.functions";
 import { CustomPromptCard } from "@/components/custom-prompt-card";
+import { SpecialistsCard } from "@/components/specialists-card";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 
 export const Route = createFileRoute("/app/agente")({
@@ -160,7 +161,7 @@ function AgentePage() {
     setTesting(true); setTestReply([]);
     try {
       const r = await test({ data: { message: testMsg } });
-      setTestReply(r.parts);
+      setTestReply(r.especialista ? [`[Respondido por: ${r.especialista}]`, ...r.parts] : r.parts);
     } catch (e: any) { toast.error(e?.message || "Falha"); }
     finally { setTesting(false); }
   }
@@ -338,6 +339,7 @@ function AgentePage() {
           }}
         />
       )}
+      {companyId && <SpecialistsCard companyId={companyId} userId={ctx.user.id} />}
 
       <div className="grid lg:grid-cols-[1fr_minmax(340px,400px)] gap-6">
         <div className="space-y-4">

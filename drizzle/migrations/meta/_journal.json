@@ -29,6 +29,13 @@
       "when": 1795205295795,
       "tag": "0003_restrict_financial_module_to_prata_ouro",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795206207981,
+      "tag": "0004_agent_specialists",
+      "breakpoints": true
     }
   ]
 }

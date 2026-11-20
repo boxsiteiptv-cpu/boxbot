@@ -80,6 +80,7 @@ export type Database = {
           cupom: string
           descricao_negocio: string
           diferenciais: string
+          distribuidor_ativo: boolean
           duracao_padrao: string
           emoji_intensidade: string | null
           estilo_comunicacao: string
@@ -144,6 +145,7 @@ export type Database = {
           cupom?: string
           descricao_negocio?: string
           diferenciais?: string
+          distribuidor_ativo?: boolean
           duracao_padrao?: string
           emoji_intensidade?: string | null
           estilo_comunicacao?: string
@@ -208,6 +210,7 @@ export type Database = {
           cupom?: string
           descricao_negocio?: string
           diferenciais?: string
+          distribuidor_ativo?: boolean
           duracao_padrao?: string
           emoji_intensidade?: string | null
           estilo_comunicacao?: string
@@ -257,6 +260,39 @@ export type Database = {
           usar_prompt_personalizado?: boolean
           user_id?: string
           velocidade_resposta?: string | null
+        }
+        Relationships: []
+      }
+      agent_specialist: {
+        Row: {
+          ativo: boolean
+          company_id: string
+          created_at: string
+          id: string
+          nome: string
+          ordem: number
+          prompt: string
+          quando_usar: string
+        }
+        Insert: {
+          ativo?: boolean
+          company_id: string
+          created_at?: string
+          id?: string
+          nome: string
+          ordem?: number
+          prompt?: string
+          quando_usar?: string
+        }
+        Update: {
+          ativo?: boolean
+          company_id?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          prompt?: string
+          quando_usar?: string
         }
         Relationships: []
       }
@@ -803,6 +839,27 @@ export type Database = {
           pausado?: boolean
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      conversation_route: {
+        Row: {
+          company_id: string
+          numero: string
+          specialist_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          numero: string
+          specialist_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          numero?: string
+          specialist_id?: string | null
+          updated_at?: string
         }
         Relationships: []
       }

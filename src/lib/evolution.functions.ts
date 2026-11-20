@@ -280,7 +280,9 @@ export const testAiReply = createServerFn({ method: "POST" })
     ]);
     const stages = (stagesRows ?? []).map((s: any) => ({ nome: s.nome, tipo: s.tipo }));
     const produtos = (prodRows ?? []).map((p: any) => ({ nome: p.nome, preco: p.preco, descricao: p.descricao }));
-    const system = buildSystemPrompt(cfg ?? {}, {
+    const { routeAgent } = await import("./agent-router.server");
+    const routed = await routeAgent(supabase, companyId, null, cfg ?? {}, [{ direcao: "entrada", texto: data.message }]);
+    const system = buildSystemPrompt(routed.cfg, {
       responderEmPartes: cfg?.responder_em_partes ?? true,
       stages,
       produtos,
@@ -311,6 +313,6 @@ export const testAiReply = createServerFn({ method: "POST" })
       },
     );
     const { parts, stage } = parseAiOutput(raw, stages);
-    return { reply: parts.join("\n\n"), parts, stage, system };
+    return { reply: parts.join("\n\n"), parts, stage, system, especialista: routed.specialist?.nome ?? null };
   });
 
