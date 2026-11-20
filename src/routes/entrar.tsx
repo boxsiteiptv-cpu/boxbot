@@ -163,10 +163,11 @@ function EntrarPage() {
           </div>
 
           <div className="space-y-8 max-w-lg">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
+              <img src={logoAsset.url} alt={brand.name} className="h-16 w-auto shrink-0" />
               <div>
-                <img src={logoAsset.url} alt={brand.name} className="h-12 w-auto" />
-                <div className="text-[12px] text-muted-foreground mt-1">{brand.tagline}</div>
+                <div className="font-display font-extrabold tracking-tight text-2xl leading-none">{brand.name}</div>
+                <div className="text-[12px] text-muted-foreground mt-1.5">{brand.tagline}</div>
               </div>
             </div>
 
@@ -206,7 +207,8 @@ function EntrarPage() {
               <ArrowLeft className="size-4" /> voltar
             </Link>
             <div className="flex items-center gap-2">
-              <img src={logoAsset.url} alt={brand.name} className="h-8 w-auto" />
+              <img src={logoAsset.url} alt={brand.name} className="h-9 w-auto" />
+              <span className="font-display font-extrabold tracking-tight text-[17px]">{brand.name}</span>
             </div>
           </div>
 
