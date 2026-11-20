@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { allowsFinanceiro } from "@/lib/plan-features";
 
 async function getCompanyAndPlan(supabase: any, userId: string) {
   const { data: cu } = await supabase
@@ -13,18 +14,18 @@ async function getCompanyAndPlan(supabase: any, userId: string) {
   if (!cu) throw new Error("Sem empresa vinculada");
   const { data: sub } = await supabase
     .from("subscription")
-    .select("plan:plan(nome)")
+    .select("plan:plan(nome,slug,intervalo)")
     .eq("company_id", cu.company_id)
+    .in("status", ["active", "trialing", "past_due"])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const planSlug = String(sub?.plan?.nome || "starter").toLowerCase();
+  const planSlug = String(sub?.plan?.slug || cu.company?.selected_plan_slug || "bronze").toLowerCase();
   return { companyId: cu.company_id, role: cu.role, company: cu.company, planSlug };
 }
 
 function planAllowsFin(planSlug: string) {
-  const s = planSlug.toLowerCase();
-  return s === "pro" || s === "business";
+  return allowsFinanceiro(planSlug);
 }
 
 async function assertCanWrite(supabase: any, userId: string) {
@@ -45,7 +46,7 @@ export const enableFinanceiro = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const ctx = await getCompanyAndPlan(context.supabase, context.userId);
     if (data.enable && !planAllowsFin(ctx.planSlug)) {
-      throw new Error("Disponível nos planos Pro e Business");
+      throw new Error("Disponível nos planos Prata semestral e Ouro anual");
     }
     if (!["owner", "admin"].includes(ctx.role)) throw new Error("Apenas dono ou admin");
     const { error } = await context.supabase.rpc("fin_enable_for_company", {

@@ -18,6 +18,7 @@ import {
 } from "@/lib/financeiro.functions";
 import { LancamentoDrawer, type LancamentoForm } from "@/components/financeiro/lancamento-drawer";
 import { FinKpiGrid, fmtBRL } from "@/components/financeiro/fin-kpis";
+import { planLabel } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/app/financeiro")({
   head: () => ({ meta: [{ title: `${brand.name} — Financeiro` }] }),
@@ -34,7 +35,7 @@ function FinanceiroPage() {
 
   async function load() {
     try { setStatus(await fetchStatus()); }
-    catch { setStatus({ ativo: false, planoPermite: false, diasVencimento: 7, planSlug: "starter" }); }
+    catch { setStatus({ ativo: false, planoPermite: false, diasVencimento: 7, planSlug: "bronze" }); }
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
@@ -63,8 +64,8 @@ function PlanGate({ planSlug }: { planSlug?: string }) {
         </div>
         <h1 className="text-2xl font-bold">Módulo Financeiro</h1>
         <p className="text-muted-foreground">
-          O controle financeiro está disponível nos planos <b>Pro</b> e <b>Business</b>.<br />
-          Seu plano atual é <Badge variant="secondary" className="capitalize">{planSlug ?? "starter"}</Badge>.
+          O controle financeiro está disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>.<br />
+          Seu plano atual é <Badge variant="secondary">{planLabel(planSlug)}</Badge>.
         </p>
         <ul className="text-sm text-left max-w-md mx-auto space-y-1.5 text-muted-foreground">
           <li>✓ Contas a pagar e a receber</li>

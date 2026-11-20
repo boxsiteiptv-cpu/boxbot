@@ -19,6 +19,7 @@ import { TemplatesTab } from "@/components/config/templates-tab";
 import { HorariosTab } from "@/components/config/horarios-tab";
 import { listAuditLog, exportLgpd } from "@/lib/security.functions";
 import { finStatus, enableFinanceiro } from "@/lib/financeiro.functions";
+import { planLabel } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/app/configuracoes")({
   head: () => ({
@@ -359,7 +360,7 @@ function FinanceiroTab() {
           <div className="size-10 rounded-xl bg-muted grid place-items-center"><Lock className="size-5" /></div>
           <div>
             <h2 className="font-semibold">Módulo Financeiro</h2>
-            <p className="text-sm text-muted-foreground">Disponível nos planos <b>Pro</b> e <b>Business</b>. Seu plano atual é <Badge variant="secondary" className="capitalize">{st.planSlug}</Badge>.</p>
+            <p className="text-sm text-muted-foreground">Disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>. Seu plano atual é <Badge variant="secondary">{planLabel(st.planSlug)}</Badge>.</p>
           </div>
         </div>
         <p className="text-sm">Inclui contas a pagar/receber, fluxo de caixa, categorias e geração automática de receita quando o lead vai para Ganho no CRM.</p>

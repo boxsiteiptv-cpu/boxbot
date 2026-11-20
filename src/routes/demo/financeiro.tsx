@@ -60,7 +60,7 @@ function DemoFinanceiro() {
   const aReceber = receitas.filter((l) => l.status === "pendente").reduce((s, l) => s + l.valor_cents, 0);
   const aPagar = despesas.filter((l) => l.status === "pendente").reduce((s, l) => s + l.valor_cents, 0);
 
-  const blocked = () => toast("🔒 Disponível nos planos Pro e Business", { description: "Crie sua conta para experimentar de verdade." });
+  const blocked = () => toast("Disponível nos planos Prata semestral e Ouro anual", { description: "Crie sua conta para experimentar de verdade." });
 
   return (
     <div className="space-y-4">
@@ -69,10 +69,10 @@ function DemoFinanceiro() {
         <div className="flex-1 min-w-0">
           <div className="font-semibold flex items-center gap-2">
             Módulo Financeiro
-            <Badge style={{ background: "var(--brand-soft)", color: "var(--brand-text)" }}>Pro & Business</Badge>
+            <Badge style={{ background: "var(--brand-soft)", color: "var(--brand-text)" }}>Prata & Ouro</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Disponível nos planos <b>Pro</b> e <b>Business</b>. Pode ser ativado ou desativado pela empresa quando quiser — para quem já usa outro sistema financeiro, basta deixar desativado.
+            Disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>. Pode ser ativado ou desativado pela empresa quando quiser — para quem já usa outro sistema financeiro, basta deixar desativado.
           </p>
         </div>
       </div>

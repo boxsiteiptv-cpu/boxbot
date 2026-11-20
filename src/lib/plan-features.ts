@@ -2,7 +2,7 @@
 // Os limites numéricos vivem na tabela `plan` (limite_*); este arquivo cobre
 // features booleanas que o front precisa ler para esconder/bloquear UI.
 
-export type PlanSlug = "starter" | "pro" | "business";
+export type PlanSlug = "bronze" | "prata" | "ouro";
 
 export type PlanFeatures = {
   providersIA: Array<"gemini" | "openai" | "anthropic">;
@@ -15,7 +15,7 @@ export type PlanFeatures = {
 };
 
 export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
-  starter: {
+  bronze: {
     providersIA: ["gemini"],
     googleCalendar: false,
     automacoes: false,
@@ -24,7 +24,7 @@ export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
     suportePrioritario: false,
     financeiro: false,
   },
-  pro: {
+  prata: {
     providersIA: ["gemini", "openai", "anthropic"],
     googleCalendar: true,
     automacoes: true,
@@ -33,7 +33,7 @@ export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
     suportePrioritario: true,
     financeiro: true,
   },
-  business: {
+  ouro: {
     providersIA: ["gemini", "openai", "anthropic"],
     googleCalendar: true,
     automacoes: true,
@@ -45,19 +45,28 @@ export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
 };
 
 export const PLAN_LABEL: Record<PlanSlug, string> = {
-  starter: "Starter",
-  pro: "Pro",
-  business: "Business",
+  bronze: "Mensal",
+  prata: "Prata semestral",
+  ouro: "Ouro anual",
 };
 
 export function normalizePlanSlug(slug?: string | null): PlanSlug {
-  const s = String(slug || "").toLowerCase();
-  if (s === "pro" || s === "business" || s === "starter") return s as PlanSlug;
-  return "starter";
+  const s = String(slug || "").toLowerCase().trim();
+  if (s === "prata" || s === "semestral" || s === "pro") return "prata";
+  if (s === "ouro" || s === "anual" || s === "business") return "ouro";
+  return "bronze";
 }
 
 export function featuresFor(slug?: string | null): PlanFeatures {
   return PLAN_FEATURES[normalizePlanSlug(slug)];
+}
+
+export function planLabel(slug?: string | null): string {
+  return PLAN_LABEL[normalizePlanSlug(slug)];
+}
+
+export function allowsFinanceiro(slug?: string | null): boolean {
+  return featuresFor(slug).financeiro;
 }
 
 export function allowsProvider(slug: string | null | undefined, provider: string): boolean {

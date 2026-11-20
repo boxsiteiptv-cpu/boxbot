@@ -39,7 +39,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     label: "Gestão",
     items: [
       { to: "/app/contatos", label: "Contatos", icon: Contact },
-      { to: "/app/financeiro", label: "Financeiro", icon: Wallet, adminOnly: true, tag: "PRO" },
+      { to: "/app/financeiro", label: "Financeiro", icon: Wallet, adminOnly: true },
       { to: "/app/relatorios", label: "Relatórios", icon: BarChart3, adminOnly: true },
       { to: "/app/conexao", label: "Conexão", icon: Smartphone },
       { to: "/app/equipe", label: "Equipe", icon: Users, adminOnly: true },

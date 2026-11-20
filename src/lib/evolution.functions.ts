@@ -294,7 +294,7 @@ export const testAiReply = createServerFn({ method: "POST" })
     let model = ((cfg as any)?.ai_model || "google/gemini-2.5-flash") as string;
     if (!allowsProvider(plan.slug, provider)) {
       throw new Error(
-        `O provedor ${provider.toUpperCase()} não está incluso no plano ${PLAN_LABEL[plan.slug]}. Faça upgrade para Pro para usar GPT/Claude.`,
+        `O provedor ${provider.toUpperCase()} não está incluso no plano ${PLAN_LABEL[plan.slug]}. Faça upgrade para Prata semestral ou Ouro anual para usar GPT/Claude.`,
       );
     }
 

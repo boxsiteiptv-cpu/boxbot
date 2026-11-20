@@ -49,9 +49,9 @@ export const Route = createFileRoute("/entrar")({
 });
 
 const PLAN_LABEL: Record<string, { nome: string; preco: string }> = {
-  starter: { nome: "Starter", preco: "R$ 97/mês" },
-  pro: { nome: "Pro", preco: "R$ 197/mês" },
-  business: { nome: "Business", preco: "R$ 497/mês" },
+  bronze: { nome: "Mensal", preco: "" },
+  prata: { nome: "Prata semestral", preco: "" },
+  ouro: { nome: "Ouro anual", preco: "" },
 };
 
 const emailSchema = z.string().email("E-mail inválido");
@@ -238,9 +238,9 @@ function EntrarPage() {
                     </div>
                     <div className="mt-1 flex items-baseline justify-between">
                       <div className="font-display text-lg font-bold">{planInfo.nome}</div>
-                      <div className="text-sm font-semibold">{planInfo.preco}</div>
+                      {planInfo.preco && <div className="text-sm font-semibold">{planInfo.preco}</div>}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-1">3 dias grátis • cancele antes e não paga nada</div>
+                    <div className="text-xs text-muted-foreground mt-1">Teste grátis conforme o plano • sem cartão para começar</div>
                   </div>
                 )}
 
@@ -297,7 +297,7 @@ function EntrarPage() {
 
                   {!needsPassword && (
                     <p className="text-[11.5px] text-muted-foreground text-center pt-1 leading-relaxed">
-                      Sem cartão para começar os <span className="font-semibold text-foreground">3 dias grátis</span>. Cancele quando quiser.
+                      Sem cartão para começar seu <span className="font-semibold text-foreground">teste grátis</span>. Cancele quando quiser.
                     </p>
                   )}
                 </form>

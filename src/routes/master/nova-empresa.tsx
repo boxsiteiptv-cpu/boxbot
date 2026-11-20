@@ -16,7 +16,7 @@ export const Route = createFileRoute("/master/nova-empresa")({
   component: NovaEmpresa,
 });
 
-type Plan = { id: string; nome: string; preco_cents: number; moeda: string; intervalo: string; trial_days: number };
+type Plan = { id: string; nome: string; slug: string; preco_cents: number; moeda: string; intervalo: string; trial_days: number };
 
 function fmt(cents: number, moeda = "BRL") {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: moeda }).format(cents / 100);
@@ -40,7 +40,7 @@ function NovaEmpresa() {
       try {
         const r = await fetchPlans();
         setPlans(r.plans as any);
-        const mid = r.plans?.find((p: any) => p.nome?.toLowerCase().includes("pro")) ?? r.plans?.[0];
+        const mid = r.plans?.find((p: any) => p.slug === "prata") ?? r.plans?.[0];
         if (mid) setPlanId(mid.id);
         if (mid?.trial_days != null) setTrialDays(mid.trial_days);
       } catch (e: any) { toast.error(e?.message); }

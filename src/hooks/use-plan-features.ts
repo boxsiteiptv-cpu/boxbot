@@ -35,7 +35,7 @@ export function usePlanFeatures(): PlanUsageState {
   return {
     loading,
     slug,
-    planName: state?.plan?.nome || "Starter",
+    planName: state?.plan?.nome || "Mensal",
     features: featuresFor(slug),
     limites: { ...(state?.plan?.limites || { usuarios: 1, contatos: 1000, mensagens: 1500 }), instancias: 1 },
     usage: state?.usage || { instancias: 0, usuarios: 0, contatos: 0, mensagens: 0 },

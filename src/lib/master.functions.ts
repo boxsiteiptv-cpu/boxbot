@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
+import { allowsFinanceiro } from "@/lib/plan-features";
 
 async function assertSuper(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -217,6 +218,18 @@ export const createCompanyWithOwner = createServerFn({ method: "POST" })
         trial_ends_at: trialEnd,
         current_period_end: trialEnd,
       });
+      const { data: p } = await supabaseAdmin.from("plan").select("slug").eq("id", data.planId).maybeSingle();
+      if (p?.slug) {
+        const financeiroAtivo = allowsFinanceiro(p.slug);
+        const { error } = await supabaseAdmin.from("company")
+          .update({ selected_plan_slug: p.slug, financeiro_ativo: financeiroAtivo })
+          .eq("id", comp.id);
+        if (error) throw error;
+        if (financeiroAtivo) {
+          const { error: categoriesError } = await supabaseAdmin.rpc("seed_fin_categorias", { _company_id: comp.id });
+          if (categoriesError) throw categoriesError;
+        }
+      }
     }
 
     return { ok: true, companyId: comp.id, tempPassword };
@@ -229,7 +242,7 @@ export const listPlansBasic = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("plan")
-      .select("id, nome, preco_cents, moeda, intervalo, trial_days")
+      .select("id, nome, slug, preco_cents, moeda, intervalo, trial_days")
       .eq("ativo", true)
       .order("preco_cents", { ascending: true });
     return { plans: data ?? [] };
@@ -417,7 +430,17 @@ export const setManualSubscription = createServerFn({ method: "POST" })
     }
     if (data.planId) {
       const { data: p } = await supabaseAdmin.from("plan").select("slug").eq("id", data.planId).maybeSingle();
-      if (p?.slug) await supabaseAdmin.from("company").update({ selected_plan_slug: p.slug }).eq("id", data.companyId);
+      if (p?.slug) {
+        const financeiroAtivo = allowsFinanceiro(p.slug);
+        const { error } = await supabaseAdmin.from("company")
+          .update({ selected_plan_slug: p.slug, financeiro_ativo: financeiroAtivo })
+          .eq("id", data.companyId);
+        if (error) throw error;
+        if (financeiroAtivo) {
+          const { error: categoriesError } = await supabaseAdmin.rpc("seed_fin_categorias", { _company_id: data.companyId });
+          if (categoriesError) throw categoriesError;
+        }
+      }
     }
     return { ok: true };
   });

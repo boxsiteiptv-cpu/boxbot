@@ -41,12 +41,12 @@ export async function getCompanyPlan(companyId: string): Promise<CompanyPlan> {
 
   let row: any = sub?.plan ?? null;
 
-  // 2) Fallback: plano starter ativo
+  // 2) Fallback: plano Mensal/Bronze ativo
   if (!row) {
     const { data: fallback } = await supabaseAdmin
       .from("plan")
       .select("slug, nome, limite_instancias, limite_mensagens, limite_usuarios, limite_contatos")
-      .eq("slug", "starter")
+      .eq("slug", "bronze")
       .maybeSingle();
     row = fallback;
   }

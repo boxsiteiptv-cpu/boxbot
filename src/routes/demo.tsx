@@ -33,7 +33,7 @@ const sections: { label: string; items: { to: string; label: string; icon: any; 
     label: "Gestão",
     items: [
       { to: "/demo/contatos", label: "Contatos", icon: Contact },
-      { to: "/demo/financeiro", label: "Financeiro", icon: Wallet, tag: "PRO" },
+      { to: "/demo/financeiro", label: "Financeiro", icon: Wallet },
       { to: "/demo/conexao", label: "Conexão", icon: Smartphone },
       { to: "/demo/equipe", label: "Equipe", icon: Users },
       { to: "/demo/configuracoes", label: "Configurações", icon: Settings },

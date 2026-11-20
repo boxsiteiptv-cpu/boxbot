@@ -234,16 +234,16 @@ function AgentePage() {
                     <SelectContent>
                       <SelectItem value="gemini">Google Gemini — incluso, sem custo extra</SelectItem>
                       <SelectItem value="openai" disabled={!allowOpenAI}>
-                        OpenAI (GPT) — sua chave{!allowOpenAI ? " · Pro/Business" : ""}
+                        OpenAI (GPT) — sua chave{!allowOpenAI ? " · Prata/Ouro" : ""}
                       </SelectItem>
                       <SelectItem value="anthropic" disabled={!allowAnthropic}>
-                        Anthropic (Claude) — sua chave{!allowAnthropic ? " · Pro/Business" : ""}
+                        Anthropic (Claude) — sua chave{!allowAnthropic ? " · Prata/Ouro" : ""}
                       </SelectItem>
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
                     Gemini é o padrão e já vem incluso. {(!allowOpenAI || !allowAnthropic) && (
-                      <>GPT e Claude exigem o plano Pro. <Link to="/app/checkout" className="underline">Fazer upgrade</Link>.</>
+                      <>GPT e Claude exigem o plano Prata semestral ou Ouro anual. <Link to="/app/checkout" className="underline">Fazer upgrade</Link>.</>
                     )}
                   </p>
                 </div>
@@ -522,7 +522,7 @@ function AgentePage() {
                       <p className="text-xs text-muted-foreground mt-1">Permite que a IA marque eventos automaticamente.</p>
                     </div>
                     {!allowGoogleCal ? (
-                      <Link to="/app/checkout" className="text-xs underline text-muted-foreground">Disponível no Pro</Link>
+                      <Link to="/app/checkout" className="text-xs underline text-muted-foreground">Disponível no Prata semestral e Ouro anual</Link>
                     ) : google?.conectado
                       ? <Button size="sm" variant="outline" onClick={disconnectG}>Desconectar</Button>
                       : <Button size="sm" onClick={connectGoogle}><LinkIcon className="size-3.5 mr-1" />Conectar</Button>}

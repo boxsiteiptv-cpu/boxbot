@@ -65,12 +65,13 @@ export const createApiToken = createServerFn({ method: "POST" })
   .inputValidator((d: { label: string }) => d)
   .handler(async ({ context, data }) => {
     const cid = await resolveCompanyId(context.supabase, context.userId);
-    // Gating: apenas Business
+    // API pública: apenas Ouro anual
     const { data: sub } = await context.supabase
       .from("subscription").select("plan:plan(slug)")
-      .eq("company_id", cid).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    const slug = (sub as any)?.plan?.slug ?? "starter";
-    if (slug !== "business") throw new Error("API pública disponível apenas no plano Business.");
+      .eq("company_id", cid).in("status", ["active", "trialing", "past_due"])
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const slug = (sub as any)?.plan?.slug ?? "bronze";
+    if (slug !== "ouro") throw new Error("API pública disponível apenas no plano Ouro anual.");
     const { data: row, error } = await context.supabase
       .from("api_token").insert({ company_id: cid, label: data.label, criado_por: context.userId })
       .select("*").maybeSingle();

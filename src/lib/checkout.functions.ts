@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
+import { allowsFinanceiro } from "@/lib/plan-features";
 
 export const createCheckoutCompany = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -24,7 +25,7 @@ export const createCheckoutCompany = createServerFn({ method: "POST" })
     if (existingErr) throw existingErr;
     if (existing?.company_id) return { companyId: existing.company_id as string };
 
-    // Trial days: do plano escolhido (ou starter como fallback).
+    // Trial days: do plano escolhido (ou Mensal/Bronze como fallback).
     let trialDays = 3;
     let planSlug = data.plano_slug;
     if (planSlug) {
@@ -35,13 +36,13 @@ export const createCheckoutCompany = createServerFn({ method: "POST" })
         .maybeSingle();
       if (plan?.trial_days != null) trialDays = Number(plan.trial_days) || trialDays;
     } else {
-      const { data: starter } = await supabaseAdmin
+      const { data: bronze } = await supabaseAdmin
         .from("plan")
         .select("trial_days, slug")
-        .eq("slug", "starter")
+        .eq("slug", "bronze")
         .maybeSingle();
-      if (starter?.trial_days != null) trialDays = Number(starter.trial_days) || trialDays;
-      planSlug = starter?.slug ?? null;
+      if (bronze?.trial_days != null) trialDays = Number(bronze.trial_days) || trialDays;
+      planSlug = bronze?.slug ?? null;
     }
 
     const slug = `${slugify(data.nome)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -59,6 +60,7 @@ export const createCheckoutCompany = createServerFn({ method: "POST" })
         onboarding_step: 0,
         trial_ate: trialAte,
         selected_plan_slug: planSlug,
+        financeiro_ativo: allowsFinanceiro(planSlug),
       } as any)
       .select("id")
       .single();
@@ -71,6 +73,11 @@ export const createCheckoutCompany = createServerFn({ method: "POST" })
       ativo: true,
     });
     if (memberErr) throw memberErr;
+
+    if (allowsFinanceiro(planSlug)) {
+      const { error: categoriesError } = await supabaseAdmin.rpc("seed_fin_categorias", { _company_id: company.id });
+      if (categoriesError) console.error("Falha ao criar categorias financeiras padrão", categoriesError.message);
+    }
 
     return { companyId: company.id as string };
   });
