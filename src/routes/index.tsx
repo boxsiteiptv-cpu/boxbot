@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { brand } from "@/config/brand";
 import logoAsset from "@/assets/boxbot-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
+import { planIntervalLabel } from "@/lib/plan-interval";
 import { useEffect, useState } from "react";
 import {
   Zap,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Conecte seu número de WhatsApp em 2 minutos. A IA do Boxbot responde, qualifica e move cada lead no funil automaticamente. 3 dias grátis para testar.",
+          "Conecte seu número de WhatsApp em 2 minutos. A IA do Boxbot responde, qualifica e move cada lead no funil automaticamente. Teste grátis conforme o plano escolhido.",
       },
       { property: "og:title", content: `${brand.name} — WhatsApp + IA + CRM no automático` },
       {
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  async function cta(path: "/entrar" | "/demo/dashboard" | "#planos", plano: string = "pro") {
+  async function cta(path: "/entrar" | "/demo/dashboard" | "#planos", plano: string = "bronze") {
     if (path === "#planos") {
       const el = document.getElementById("planos");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -350,7 +351,7 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
               className="group inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl text-black font-bold text-[16px] btn-glow"
               style={{ background: "linear-gradient(135deg,#25D366,#16a34a)" }}
             >
-              Começar 3 dias grátis
+              Começar teste grátis
               <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
             </button>
             <button
@@ -362,7 +363,7 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
           </div>
 
           <ul className="mt-7 flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-white/65 font-medium">
-            <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> 3 dias grátis</li>
+            <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Teste grátis sem cartão</li>
             <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Conecta em 2 minutos</li>
             <li className="flex items-center gap-1.5"><Check className="size-4 text-[#25D366]" /> Cancele quando quiser</li>
           </ul>
@@ -600,105 +601,103 @@ function Features() {
 }
 
 /* ===================== PRICING ===================== */
+type LandingPlan = {
+  slug: string;
+  nome: string;
+  descricao: string | null;
+  preco_cents: number;
+  moeda: string;
+  intervalo: string;
+  trial_days: number;
+  limite_mensagens: number;
+  limite_instancias: number;
+  limite_usuarios: number;
+  limite_contatos: number;
+  features: string[];
+  destaque: boolean;
+};
+
 function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos", plano?: string) => void }) {
-  const plans = [
-    {
-      slug: "starter",
-      n: "Starter",
-      p: "R$ 97",
-      d: "Pra autônomo testando a operação.",
-      f: [
-        "1 número de WhatsApp",
-        "1 usuário",
-        "1.500 conversas/mês",
-        "1.000 contatos",
-        "CRM Kanban + IA Gemini",
-        "Suporte por email",
-      ],
-      cta: "Começar 3 dias grátis",
-    },
-    {
-      slug: "pro",
-      n: "Pro",
-      p: "R$ 197",
-      d: "Pra time que já vende todo dia. O mais escolhido.",
-      f: [
-        "1 número de WhatsApp",
-        "5 usuários no painel",
-        "6.000 conversas/mês",
-        "5.000 contatos",
-        "IA Gemini + GPT + Claude",
-        "Google Agenda + Relatórios",
-        "Suporte prioritário",
-      ],
-      highlight: true,
-      cta: "Quero o Pro — 3 dias grátis",
-      badge: "Economize 2 meses no anual",
-    },
-    {
-      slug: "business",
-      n: "Business",
-      p: "R$ 497",
-      d: "Pra operação alta performance e múltiplas equipes.",
-      f: [
-        "1 número de WhatsApp",
-        "20 usuários no painel",
-        "30.000 conversas/mês",
-        "25.000 contatos",
-        "API + Webhooks",
-        "Onboarding 1:1 + Gerente dedicado",
-        "SLA 99,9% + Suporte 24/7",
-      ],
-      cta: "Falar com vendas",
-    },
-  ];
+  const [plans, setPlans] = useState<LandingPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("plan")
+        .select("slug,nome,descricao,preco_cents,moeda,intervalo,trial_days,limite_mensagens,limite_instancias,limite_usuarios,limite_contatos,features,destaque")
+        .eq("ativo", true)
+        .order("ordem");
+      if (!active) return;
+      if (error) console.error("Falha ao carregar planos da página inicial", error);
+      else setPlans((data ?? []) as LandingPlan[]);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, []);
+
   return (
     <section id="planos" className="px-5 md:px-8 py-24 md:py-28">
       <div className="mx-auto max-w-6xl">
         <SectionTitle eyebrow="Planos" title={<>Quanto mais <span className="text-grad">cresce</span>, mais <span className="text-grad">economiza</span>.</>} />
-        <p className="text-center text-white/55 max-w-2xl mx-auto mt-4 text-[15px]">Todos os planos têm 3 dias grátis. Cancele antes do fim do trial e não é cobrado.</p>
-        <div className="mt-12 grid md:grid-cols-3 gap-5 items-stretch">
-          {plans.map((pl) => (
-            <div
-              key={pl.n}
-              className={`relative rounded-2xl p-7 flex flex-col reveal ${pl.highlight ? "glass-strong" : "glass"}`}
-              data-reveal
-              style={pl.highlight ? { boxShadow: "0 20px 60px -20px rgba(37,211,102,0.5), 0 0 0 1px rgba(37,211,102,0.4) inset" } : undefined}
-            >
-              {pl.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-full text-black whitespace-nowrap" style={{ background: "linear-gradient(135deg,#25D366,#a3e635)" }}>
-                  Mais popular · 4× mais conversas
+        <p className="text-center text-white/55 max-w-2xl mx-auto mt-4 text-[15px]">Os dias de teste variam conforme o plano escolhido. Comece sem cadastrar cartão.</p>
+        {loading ? (
+          <p className="mt-12 text-center text-sm text-white/55">Carregando planos…</p>
+        ) : plans.length === 0 ? (
+          <p className="mt-12 text-center text-sm text-white/55">Nenhum plano disponível no momento.</p>
+        ) : (
+          <div className="mt-12 grid md:grid-cols-3 gap-5 items-stretch">
+            {plans.map((pl) => {
+              const features = [
+                `${pl.limite_instancias} ${pl.limite_instancias === 1 ? "número de WhatsApp" : "números de WhatsApp"}`,
+                `${pl.limite_usuarios} ${pl.limite_usuarios === 1 ? "usuário" : "usuários"}`,
+                `${pl.limite_mensagens.toLocaleString("pt-BR")} conversas/mês`,
+                `${pl.limite_contatos.toLocaleString("pt-BR")} contatos`,
+                ...(Array.isArray(pl.features) ? pl.features : []),
+              ];
+              return (
+                <div
+                  key={pl.slug}
+                  className={`relative rounded-2xl p-7 flex flex-col ${pl.destaque ? "glass-strong" : "glass"}`}
+                  style={pl.destaque ? { boxShadow: "0 20px 60px -20px rgba(37,211,102,0.5), 0 0 0 1px rgba(37,211,102,0.4) inset" } : undefined}
+                >
+                  {pl.destaque && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-full text-black whitespace-nowrap" style={{ background: "linear-gradient(135deg,#25D366,#a3e635)" }}>
+                      Mais popular
+                    </div>
+                  )}
+                  <div className="text-sm text-white/60 font-semibold uppercase tracking-wider">{pl.nome}</div>
+                  <div className="font-display text-4xl mt-2">
+                    {new Intl.NumberFormat("pt-BR", { style: "currency", currency: pl.moeda }).format(pl.preco_cents / 100)}
+                    <span className="text-base text-white/50 font-normal">/{planIntervalLabel(pl.intervalo)}</span>
+                  </div>
+                  <p className="text-sm text-white/60 mt-2 min-h-[40px]">{pl.descricao}</p>
+                  <ul className="mt-6 space-y-2.5 text-sm flex-1">
+                    {features.map((x) => (
+                      <li key={x} className="flex gap-2.5">
+                        <span className="mt-0.5 size-4 rounded-full grid place-items-center shrink-0" style={{ background: "rgba(37,211,102,0.2)" }}>
+                          <Check className="size-2.5 text-[#25D366]" strokeWidth={3} />
+                        </span>
+                        <span className="text-white/80">{x}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    onClick={() => onCta("/entrar", pl.slug)}
+                    className={`mt-7 w-full px-4 py-3 rounded-xl font-semibold transition ${
+                      pl.destaque ? "text-black btn-glow" : "glass-strong text-white hover:bg-white/10"
+                    }`}
+                    style={pl.destaque ? { background: "linear-gradient(135deg,#25D366,#16a34a)" } : undefined}
+                  >
+                    {pl.trial_days > 0 ? `Começar ${pl.trial_days} dias grátis` : "Escolher este plano"}
+                  </button>
                 </div>
-              )}
-              <div className="text-sm text-white/60 font-semibold uppercase tracking-wider">{pl.n}</div>
-              <div className="font-display text-4xl mt-2">
-                {pl.p}
-                <span className="text-base text-white/50 font-normal">/mês</span>
-              </div>
-              <p className="text-sm text-white/60 mt-2 min-h-[40px]">{pl.d}</p>
-              <ul className="mt-6 space-y-2.5 text-sm flex-1">
-                {pl.f.map((x) => (
-                  <li key={x} className="flex gap-2.5">
-                    <span className="mt-0.5 size-4 rounded-full grid place-items-center shrink-0" style={{ background: "rgba(37,211,102,0.2)" }}>
-                      <Check className="size-2.5 text-[#25D366]" strokeWidth={3} />
-                    </span>
-                    <span className="text-white/80">{x}</span>
-                  </li>
-                ))}
-              </ul>
-              <button
-                onClick={() => onCta("/entrar", pl.slug)}
-                className={`mt-7 w-full px-4 py-3 rounded-xl font-semibold transition ${
-                  pl.highlight ? "text-black btn-glow" : "glass-strong text-white hover:bg-white/10"
-                }`}
-                style={pl.highlight ? { background: "linear-gradient(135deg,#25D366,#16a34a)" } : undefined}
-              >
-                {pl.cta}
-              </button>
-            </div>
-          ))}
-        </div>
-        <p className="mt-5 text-center text-xs text-white/40">Cartão é exigido apenas para liberar o trial. Cancele em até 3 dias e não pagamos nada.</p>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-5 text-center text-xs text-white/40">Sem cartão para iniciar o teste. O pagamento é feito pelo link externo do plano escolhido.</p>
       </div>
     </section>
   );
@@ -806,7 +805,7 @@ function FinalCta({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plan
             Pare de perder venda no <span className="text-grad">"oi, sumiu"</span>.
           </h2>
           <p className="mt-6 text-white/70 max-w-xl mx-auto text-lg sm:text-xl">
-            3 dias grátis pra ver a IA atendendo seu WhatsApp e fechando lead sozinha. Cancele antes e não paga nada.
+            Teste grátis pra ver a IA atendendo seu WhatsApp e fechando lead sozinha. O período depende do plano escolhido.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row flex-wrap justify-center gap-3">
             <button
