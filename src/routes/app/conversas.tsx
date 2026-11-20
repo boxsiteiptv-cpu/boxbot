@@ -7,16 +7,31 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/config/brand";
-import { Hand, MessageSquareText, Send, Sparkles, User, Search, Bot, ExternalLink, Star } from "lucide-react";
+import { Hand, MessageSquareText, Send, Sparkles, User, Search, Bot, ExternalLink, Star, Trash2 } from "lucide-react";
 import { sendCsat } from "@/lib/csat.functions";
 import { toast } from "sonner";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { sendWhatsappText, setContactIaActive } from "@/lib/evolution.functions";
 import { LeadDrawer, type LeadCard, type Stage, type Member } from "@/components/crm/lead-drawer";
 import { listTemplates, type MessageTemplate } from "@/lib/templates.functions";
+import { deleteContact } from "@/lib/plan.functions";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/app/conversas")({
-  head: () => ({ meta: [{ title: `${brand.name} — Conversas` }] }),
+  head: () => ({
+    meta: [
+      { title: `${brand.name} — Conversas` },
+      { name: "description", content: "Atenda contatos, responda mensagens e gerencie conversas do WhatsApp na Boxbot." },
+      { property: "og:title", content: `${brand.name} — Conversas` },
+      { property: "og:description", content: "Atenda contatos, responda mensagens e gerencie conversas do WhatsApp na Boxbot." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ConversasPage,
 });
 
@@ -46,6 +61,7 @@ function ConversasPage() {
   const sendFn = useServerFn(sendWhatsappText);
   const sendCsatFn = useServerFn(sendCsat);
   const toggleIaFn = useServerFn(setContactIaActive);
+  const deleteContactFn = useServerFn(deleteContact);
   const fetchTemplates = useServerFn(listTemplates);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
@@ -66,6 +82,7 @@ function ConversasPage() {
   const [composer, setComposer] = useState("");
   const [drawerCard, setDrawerCard] = useState<LeadCard | null>(null);
   const [sending, setSending] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -228,6 +245,38 @@ function ConversasPage() {
     toast.success("Você assumiu este atendimento. IA pausada.");
   }
 
+  async function excluirContato() {
+    if (!active || !companyId || deleting) return;
+    const numero = active;
+    setDeleting(true);
+    try {
+      await deleteContactFn({ data: { companyId, numero } });
+      setMsgs((current) => current.filter((m) => m.numero !== numero));
+      setCards((current) => {
+        const next = { ...current };
+        delete next[numero];
+        return next;
+      });
+      setPauses((current) => {
+        const next = { ...current };
+        delete next[numero];
+        return next;
+      });
+      setUnread((current) => {
+        const next = { ...current };
+        delete next[numero];
+        return next;
+      });
+      setDrawerCard(null);
+      setActive(null);
+      toast.success("Contato e histórico excluídos.");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Não foi possível excluir o contato.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function sendMsg(text?: string) {
     const txt = (text ?? composer).trim();
     if (!txt || !active || !companyId) return;
@@ -338,6 +387,34 @@ function ConversasPage() {
                   }}>
                     <Star className="size-3.5 mr-1" /> CSAT
                   </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
+                        <Trash2 className="size-3.5 mr-1" /> Excluir contato
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Excluir {activeConv?.nome || active}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Isso apagará permanentemente a conversa, a ficha do lead, as notas, os agendamentos e as respostas de satisfação deste contato. Essa ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          disabled={deleting}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            void excluirContato();
+                          }}
+                        >
+                          {deleting ? "Excluindo…" : "Excluir definitivamente"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </header>
 

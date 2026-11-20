@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canDeleteCompanyContact } from "./contact-delete";
 
 async function resolveCompanyId(supabase: any, userId: string): Promise<string> {
   const { data, error } = await supabase
@@ -65,6 +66,50 @@ export const createContact = createServerFn({ method: "POST" })
       { onConflict: "company_id,numero" },
     );
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteContact = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; numero: string }) => {
+    const companyId = String(d.companyId || "").trim();
+    const numero = String(d.numero || "").replace(/\D/g, "");
+    if (!/^[0-9a-f-]{36}$/i.test(companyId)) throw new Error("Empresa inválida.");
+    if (numero.length < 8 || numero.length > 20) throw new Error("Número inválido.");
+    return { companyId, numero };
+  })
+  .handler(async ({ context, data }) => {
+    const [membershipResult, superAdminResult] = await Promise.all([
+      context.supabase
+        .from("company_user")
+        .select("company_id, ativo")
+        .eq("user_id", context.userId)
+        .eq("company_id", data.companyId)
+        .maybeSingle(),
+      context.supabase.rpc("is_super_admin"),
+    ]);
+    if (membershipResult.error || superAdminResult.error) {
+      throw new Error("Não foi possível validar seu acesso.");
+    }
+    if (!canDeleteCompanyContact(membershipResult.data, data.companyId, superAdminResult.data)) {
+      throw new Error("Você não tem acesso a esta empresa.");
+    }
+
+    const { error } = await context.supabase.rpc("delete_company_contact", {
+      _company_id: data.companyId,
+      _numero: data.numero,
+    });
+    if (error) throw new Error("Não foi possível excluir o contato. Tente novamente.");
+
+    const { writeAudit } = await import("./audit.server");
+    await writeAudit({
+      companyId: data.companyId,
+      userId: context.userId,
+      actorEmail: (context.claims as any)?.email ?? null,
+      acao: "contact.delete",
+      recurso: "crm_cards",
+      detalhes: { numero: data.numero },
+    });
     return { ok: true };
   });
 

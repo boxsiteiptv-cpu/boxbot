@@ -1808,6 +1808,10 @@ export type Database = {
         Returns: boolean
       }
       current_company_id: { Args: never; Returns: string }
+      delete_company_contact: {
+        Args: { _company_id: string; _numero: string }
+        Returns: undefined
+      }
       fin_enable_for_company: {
         Args: { _company_id: string; _enable: boolean }
         Returns: undefined

@@ -36,6 +36,20 @@
       "when": 1795206207981,
       "tag": "0004_agent_specialists",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795207290328,
+      "tag": "0005_delete_company_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795207399819,
+      "tag": "0006_delete_company_contact_master_access",
+      "breakpoints": true
     }
   ]
 }
