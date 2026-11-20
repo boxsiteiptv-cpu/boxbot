@@ -42,7 +42,7 @@ export const Route = createFileRoute("/app/checkout")({
       {
         name: "description",
         content:
-          "Escolha um plano do AtendeZap e comece com dias grátis sem cartão. WhatsApp, IA e CRM no automático.",
+          "Escolha um plano do Boxbot e comece com dias grátis sem cartão. WhatsApp, IA e CRM no automático.",
       },
       { property: "og:type", content: "website" },
       { property: "og:title", content: `${brand.name} — Escolha seu plano` },
