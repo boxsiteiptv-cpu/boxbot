@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import {
 import { createCheckoutCompany } from "@/lib/checkout.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { trialDaysLeft } from "@/lib/tenant";
+import { checkoutConfirmationMode } from "@/lib/plan-checkout";
 
 type Search = { plano?: string };
 
@@ -102,7 +103,6 @@ function buildCheckoutUrl(base: string, email?: string | null, companyId?: strin
 
 function CheckoutPage() {
   const ctx = Route.useRouteContext();
-  const navigate = useNavigate();
   const search = useSearch({ from: "/app/checkout" }) as Search;
   const createCompany = useServerFn(createCheckoutCompany);
 
@@ -116,14 +116,7 @@ function CheckoutPage() {
   const trialActive =
     hasCompany && ctx.company!.status_cobranca === "trial" && trialDaysLeft(ctx.company!.trial_ate) > 0;
   const paywallMode = hasCompany && !trialActive && ctx.company!.status_cobranca !== "ativo";
-
-  // Empresa ativa ou em trial ainda válido → não deveria estar aqui
-  useEffect(() => {
-    if (!ctx.company) return;
-    if (ctx.company.status_cobranca === "ativo" || trialActive) {
-      navigate({ to: ctx.company.onboarding_completed ? "/app/dashboard" : "/app/onboarding", replace: true });
-    }
-  }, [ctx.company, navigate, trialActive]);
+  const confirmationMode = checkoutConfirmationMode(hasCompany);
 
   useEffect(() => {
     supabase.from("plan").select("*").eq("ativo", true).order("ordem").then(({ data }) => {
@@ -191,10 +184,14 @@ function CheckoutPage() {
     : { icon: <Sparkles className="size-3.5 mr-1.5" />, text: `${plans[0]?.trial_days ?? 3} dias grátis sem cartão` };
   const headerTitle = paywallMode
     ? "Ative seu plano para continuar"
-    : "Comece grátis em segundos";
+    : hasCompany
+      ? "Escolha o plano para pagamento"
+      : "Comece grátis em segundos";
   const headerSubtitle = paywallMode
     ? "Seus dados ficam aqui esperando. Seu acesso é liberado assim que o pagamento for conferido pelo responsável."
-    : "Escolha um plano para começar. Você não precisa pagar agora — só vai cobrar no final do período de teste, se quiser continuar.";
+    : hasCompany
+      ? "Selecione um plano e use o link de pagamento configurado pelo responsável."
+      : "Escolha um plano para começar. Você não precisa pagar agora — só vai cobrar no final do período de teste, se quiser continuar.";
 
   return (
     <div className="min-h-screen bg-background">
@@ -324,11 +321,13 @@ function CheckoutPage() {
                       </a>
                     )}
                   </div>
-                ) : paywallMode ? (
+                ) : confirmationMode === "payment" ? (
                   <>
                     <div className="flex items-center justify-center gap-2 mb-3">
                       <Lock className="size-5 text-primary" />
-                      <h2 className="font-display text-xl font-bold">Assine para liberar seu acesso</h2>
+                      <h2 className="font-display text-xl font-bold">
+                        {paywallMode ? "Assine para liberar seu acesso" : "Confirme o plano para pagamento"}
+                      </h2>
                     </div>
                     <p className="text-sm text-muted-foreground mb-5">
                       Plano selecionado: <span className="font-semibold text-foreground">{plano?.nome}</span> —{" "}
