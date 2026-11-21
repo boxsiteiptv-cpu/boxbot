@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { typingDelayMs } from "@/lib/response-speed";
 
 export const Route = createFileRoute("/api/public/whatsapp-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const startedAt = Date.now();
         try {
           const payload: any = await request.json().catch(() => ({}));
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -132,16 +134,13 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           } catch {}
 
 
-          const { data: cfg } = await supabaseAdmin
-            .from("agent_config")
-            .select("*")
-            .eq("company_id", companyId)
-            .maybeSingle();
-
-          const lower = text.toLowerCase().trim();
-
-          // Carrega etapas e produtos da company (uma vez)
-          const [{ data: stagesRows }, { data: produtosRows }] = await Promise.all([
+          // Consultas independentes saem juntas para não somar várias esperas ao atendimento.
+          const [{ data: cfg }, { data: stagesRows }, { data: produtosRows }] = await Promise.all([
+            supabaseAdmin
+              .from("agent_config")
+              .select("*")
+              .eq("company_id", companyId)
+              .maybeSingle(),
             supabaseAdmin
               .from("crm_stage")
               .select("id, nome, tipo, ordem")
@@ -154,6 +153,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
               .eq("ativo", true)
               .order("ordem", { ascending: true }),
           ]);
+
+          const lower = text.toLowerCase().trim();
           const stages = (stagesRows ?? []) as Array<{ id: string; nome: string; tipo: "normal" | "ganho" | "perda" }>;
           const produtos = (produtosRows ?? []).map((p: any) => ({
             nome: p.nome,
@@ -257,33 +258,41 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             return new Response("human-active", { status: 200 });
           }
 
-          const { data: histDesc } = await supabaseAdmin
-            .from("mensagens")
-            .select("autor,direcao,texto,created_at")
-            .eq("company_id", companyId)
-            .eq("numero", number)
-            .order("created_at", { ascending: false })
-            .limit(25);
+          const [{ data: histDesc }, { data: cardRow }, { data: googleIntegration }] = await Promise.all([
+            supabaseAdmin
+              .from("mensagens")
+              .select("autor,direcao,texto,created_at")
+              .eq("company_id", companyId)
+              .eq("numero", number)
+              .order("created_at", { ascending: false })
+              .limit(25),
+            supabaseAdmin
+              .from("crm_cards")
+              .select("status, nome, stage_id")
+              .eq("company_id", companyId)
+              .eq("numero", number)
+              .maybeSingle(),
+            supabaseAdmin
+              .from("google_integration")
+              .select("conectado")
+              .eq("company_id", companyId)
+              .maybeSingle(),
+          ]);
           const historico = (histDesc ?? []).slice().reverse();
-
-          const { data: cardRow } = await supabaseAdmin
-            .from("crm_cards")
-            .select("status, nome, stage_id")
-            .eq("company_id", companyId)
-            .eq("numero", number)
-            .maybeSingle();
           const estagioAtual = cardRow?.status || stages[0]?.nome || "Conversas";
           const resumoContato = `${cardRow?.nome || pushName || "Contato"} (${number}), ${historico.length} mensagens trocadas`;
 
-          const { data: googleIntegration } = await supabaseAdmin
-            .from("google_integration")
-            .select("conectado")
-            .eq("company_id", companyId)
-            .maybeSingle();
-
           const responderEmPartes = cfg?.responder_em_partes ?? true;
           const { routeAgent } = await import("@/lib/agent-router.server");
-          const routed = await routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any);
+          const { getCompanyPlan } = await import("@/lib/plan-limits.server");
+          const routeStartedAt = Date.now();
+          const [routed, plan] = await Promise.all([
+            routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any),
+            getCompanyPlan(companyId),
+            // O cliente já vê atividade enquanto o distribuidor e a IA trabalham.
+            evoSendPresence(instanceName, number, "composing", 15000),
+          ]);
+          const routeDurationMs = Date.now() - routeStartedAt;
           const system = buildSystemPrompt(routed.cfg, {
             responderEmPartes,
             estagioAtual,
@@ -306,7 +315,6 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
 
           // Enforcement de créditos: cada resposta da IA consome 1 crédito.
           // Se zerou, a IA não responde — exige assinatura/recarga.
-          const { getCompanyPlan } = await import("@/lib/plan-limits.server");
           const { allowsProvider } = await import("@/lib/plan-features");
           const { data: hasCredit } = await supabaseAdmin.rpc("consume_ai_credit", {
             _company_id: companyId,
@@ -323,7 +331,6 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             console.warn("[whatsapp.safety] resposta pausada", throttleReason, companyId, number);
             return new Response(throttleReason, { status: 200 });
           }
-          const plan = await getCompanyPlan(companyId);
           let providerChoice = ((cfg as any)?.ai_provider || "gemini") as string;
           let modelChoice = ((cfg as any)?.ai_model || "google/gemini-2.5-flash") as string;
           if (!allowsProvider(plan.slug, providerChoice)) {
@@ -332,6 +339,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           }
 
           let rawReply = "";
+          let aiDurationMs = 0;
+          const aiStartedAt = Date.now();
           try {
             rawReply = await lovableAiChat(messages, {
               provider: providerChoice,
@@ -341,6 +350,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             });
           } catch (e: any) {
             console.error("[ai]", e?.message);
+          } finally {
+            aiDurationMs = Date.now() - aiStartedAt;
           }
 
           const { parts, stage, agendar } = parseAiOutput(rawReply, stages.map((s) => ({ nome: s.nome, tipo: s.tipo })));
@@ -361,11 +372,12 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             }
           }
 
+          const sendStartedAt = Date.now();
           for (let i = 0; i < finalParts.length; i++) {
             const part = finalParts[i];
             if (!part) continue;
             try {
-              const typingMs = Math.min(3000, 1200 + Math.floor(part.length * 35));
+              const typingMs = typingDelayMs(part);
               await evoSendPresence(instanceName, number, "composing", typingMs);
               await new Promise((r) => setTimeout(r, typingMs));
               // Não envia uma resposta que estava em preparação se o atendente pausou a conversa.
@@ -402,6 +414,10 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             stage,
           );
 
+          console.info(
+            `[whatsapp.timing] total=${Date.now() - startedAt}ms buffer=${bufferSec * 1000}ms ` +
+            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length}`,
+          );
           return new Response("ok", { status: 200 });
         } catch (e: any) {
           console.error("[webhook]", e?.message, e?.stack);
