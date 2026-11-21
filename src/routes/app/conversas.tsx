@@ -78,6 +78,11 @@ function ConversasPage() {
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     if (!companyId) return;
@@ -88,8 +93,10 @@ function ConversasPage() {
         { event: "INSERT", schema: "public", table: "mensagens", filter: `company_id=eq.${companyId}` },
         (payload) => {
           const m = payload.new as Msg;
-          setMsgs((p) => [m, ...p].slice(0, 500));
-          if (m.direcao === "entrada" && m.numero !== active) {
+          setMsgs((current) => current.some((item) => item.id === m.id)
+            ? current
+            : [m, ...current].slice(0, 500));
+          if (m.direcao === "entrada" && m.numero !== activeRef.current) {
             setUnread((u) => ({ ...u, [m.numero]: (u[m.numero] ?? 0) + 1 }));
             try {
               if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
@@ -109,7 +116,7 @@ function ConversasPage() {
       window.clearInterval(pauseRefresh);
       supabase.removeChannel(ch);
     };
-  }, [companyId, active]);
+  }, [companyId]);
 
   useEffect(() => {
     if (active) setUnread((u) => ({ ...u, [active]: 0 }));

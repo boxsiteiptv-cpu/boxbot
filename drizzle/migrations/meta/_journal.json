@@ -85,6 +85,13 @@
       "when": 1795209101073,
       "tag": "0011_personal_quick_reply_shortcuts",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795304724027,
+      "tag": "0012_enable_conversation_realtime",
+      "breakpoints": true
     }
   ]
 }
