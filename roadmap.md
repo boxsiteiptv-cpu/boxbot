@@ -6,6 +6,8 @@
 - [x] Impedir que respostas enviadas pela própria plataforma sejam confundidas com atendimento humano.
 - [x] Testar pausa, retorno automático, ausência dos comandos e telas de ajuste fino.
 - [x] Apresentar uma base recomendada de créditos de IA para Mensal, Prata semestral e Ouro anual, sem alterar os planos.
-- [x] Adicionar exclusão de empresa no Master, restrita ao super-admin e com confirmação pelo nome, preservando usuários e demais empresas.
-- [x] Testar a exclusão com uma empresa temporária e confirmar que os dados relacionados são removidos sem afetar outras empresas.
+- [x] Adicionar exclusão de empresa no Master, restrita ao super-admin e com confirmação pelo nome.
+- [x] Testar a exclusão com uma empresa temporária e confirmar que os dados relacionados são removidos sem apagar outras empresas.
 - [ ] Cadastrar a Lojastiko com o mesmo responsável da Boxbot — usar **Master → Nova empresa** (o cadastro inicial rejeita o e-mail existente) e escolher o plano.
+- [x] Alterar a exclusão de empresa para apagar também o login do responsável, inclusive seus acessos a outras empresas, preservando equipe, contas Master e dados das demais empresas.
+- [x] Testar a exclusão completa com empresa e contas temporárias, sem afetar Boxbot ou outros acessos.

@@ -124,6 +124,12 @@ function EmpresasPage() {
         data: { companyId: deleteTarget.id, companyName: deleteName },
       });
       toast.success(`Empresa "${deleteTarget.nome}" excluída`);
+      if (result.contasExcluidas > 0) {
+        toast.success(`${result.contasExcluidas} cadastro(s) de acesso também excluído(s).`);
+      }
+      if (result.contasPreservadas > 0) {
+        toast.message("O acesso do responsável foi preservado por ser uma conta Master.");
+      }
       if (result.aviso) toast.warning(result.aviso, { duration: 10000 });
       try {
         if (sessionStorage.getItem("master_impersonate_company") === deleteTarget.id) {
@@ -334,8 +340,8 @@ function EmpresasPage() {
               <AlertTriangle className="size-5" /> Excluir empresa definitivamente
             </DialogTitle>
             <DialogDescription>
-              Conversas, contatos, CRM, configurações, assinatura e dados financeiros desta empresa serão apagados.
-              O login do responsável e as outras empresas serão preservados.
+              Conversas, contatos, CRM, configurações, assinatura, dados financeiros e o acesso do responsável serão apagados.
+              Se esse login acessar outras empresas, o acesso também será removido delas, sem apagar seus dados. Contas Master são preservadas.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
 import { allowsFinanceiro } from "@/lib/plan-features";
-import { isCompanyDeletionConfirmed } from "@/lib/company-delete";
+import { companyOwnerAccountsToDelete, isCompanyDeletionConfirmed } from "@/lib/company-delete";
 
 async function assertSuper(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -256,23 +256,80 @@ export const deleteCompany = createServerFn({ method: "POST" })
       throw new Error("Digite o nome exato da empresa para confirmar.");
     }
 
+    const { data: memberships, error: membershipsError } = await supabaseAdmin
+      .from("company_user")
+      .select("user_id, company_id, role")
+      .eq("company_id", data.companyId);
+    if (membershipsError) throw new Error("Não foi possível validar os acessos da empresa.");
+
+    const memberIds = [...new Set((memberships ?? []).map((membership: any) => membership.user_id as string))];
+    const protectedUserIds = new Set<string>([context.userId]);
+    if (memberIds.length > 0) {
+      const { data: masterRoles, error: masterRolesError } = await supabaseAdmin
+        .from("user_roles")
+        .select("user_id")
+        .in("user_id", memberIds)
+        .eq("role", "super_admin");
+      if (masterRolesError) throw new Error("Não foi possível validar as contas Master.");
+      for (const role of masterRoles ?? []) protectedUserIds.add(role.user_id);
+    }
+
+    const accountsToDelete = companyOwnerAccountsToDelete({
+      companyId: data.companyId,
+      memberships: memberships ?? [],
+      protectedUserIds: [...protectedUserIds],
+    });
+    const ownerIds = [...new Set(
+      (memberships ?? [])
+        .filter((membership: any) => membership.role === "owner")
+        .map((membership: any) => membership.user_id as string),
+    )];
+    const contasPreservadas = ownerIds.filter((userId) => !accountsToDelete.includes(userId)).length;
+
     const { error } = await context.supabase.rpc("delete_company_permanently", {
       _company_id: data.companyId,
       _company_name: data.companyName,
     });
-    if (error) throw new Error("Não foi possível excluir a empresa. Nenhuma outra empresa foi alterada.");
+    if (error) throw new Error("Não foi possível excluir a empresa. Nenhum acesso foi removido.");
 
-    let aviso: string | null = null;
+    const avisos: string[] = [];
     if (instance?.instance_name) {
       try {
         const { evoDelete } = await import("./evolution.server");
         await evoDelete(instance.instance_name);
       } catch (e: any) {
         console.error("[master.deleteCompany.evolution]", e?.message);
-        aviso = "A empresa foi excluída, mas a instância externa do WhatsApp precisa ser removida manualmente.";
+        avisos.push("A empresa foi excluída, mas a instância externa do WhatsApp precisa ser removida manualmente.");
       }
     }
-    return { ok: true, aviso };
+
+    let contasExcluidas = 0;
+    for (const userId of accountsToDelete) {
+      const { error: accountError } = await supabaseAdmin.auth.admin.deleteUser(userId);
+      if (accountError) {
+        console.error("[master.deleteCompany.auth]", accountError.message);
+        avisos.push("Um cadastro de acesso do responsável não pôde ser removido.");
+        continue;
+      }
+      contasExcluidas += 1;
+
+      // O login pode ter acesso a outras empresas: remove somente esses vínculos, preservando os dados delas.
+      const { error: remainingMembershipsError } = await supabaseAdmin
+        .from("company_user")
+        .delete()
+        .eq("user_id", userId);
+      if (remainingMembershipsError) {
+        console.error("[master.deleteCompany.memberships]", remainingMembershipsError.message);
+        avisos.push("O login foi excluído, mas um vínculo antigo com outra empresa precisa ser removido manualmente.");
+      }
+    }
+
+    return {
+      ok: true,
+      aviso: avisos.length > 0 ? avisos.join(" ") : null,
+      contasExcluidas,
+      contasPreservadas,
+    };
   });
 
 export const listPlansBasic = createServerFn({ method: "POST" })
