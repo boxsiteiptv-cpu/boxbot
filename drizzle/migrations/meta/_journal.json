@@ -92,6 +92,13 @@
       "when": 1795304724027,
       "tag": "0012_enable_conversation_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795311041169,
+      "tag": "0013_add_secure_company_deletion",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
 import { allowsFinanceiro } from "@/lib/plan-features";
+import { isCompanyDeletionConfirmed } from "@/lib/company-delete";
 
 async function assertSuper(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -233,6 +234,45 @@ export const createCompanyWithOwner = createServerFn({ method: "POST" })
     }
 
     return { ok: true, companyId: comp.id, tempPassword };
+  });
+
+export const deleteCompany = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; companyName: string }) => {
+    const companyId = String(d.companyId || "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(companyId)) throw new Error("Empresa inválida.");
+    return { companyId, companyName: String(d.companyName || "").trim() };
+  })
+  .handler(async ({ context, data }) => {
+    await assertSuper(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: company, error: companyError }, { data: instance }] = await Promise.all([
+      supabaseAdmin.from("company").select("id,nome").eq("id", data.companyId).maybeSingle(),
+      supabaseAdmin.from("whatsapp_instances").select("instance_name").eq("company_id", data.companyId).maybeSingle(),
+    ]);
+    if (companyError) throw new Error("Não foi possível validar a empresa.");
+    if (!company) throw new Error("Empresa não encontrada.");
+    if (!isCompanyDeletionConfirmed(company.nome, data.companyName)) {
+      throw new Error("Digite o nome exato da empresa para confirmar.");
+    }
+
+    const { error } = await context.supabase.rpc("delete_company_permanently", {
+      _company_id: data.companyId,
+      _company_name: data.companyName,
+    });
+    if (error) throw new Error("Não foi possível excluir a empresa. Nenhuma outra empresa foi alterada.");
+
+    let aviso: string | null = null;
+    if (instance?.instance_name) {
+      try {
+        const { evoDelete } = await import("./evolution.server");
+        await evoDelete(instance.instance_name);
+      } catch (e: any) {
+        console.error("[master.deleteCompany.evolution]", e?.message);
+        aviso = "A empresa foi excluída, mas a instância externa do WhatsApp precisa ser removida manualmente.";
+      }
+    }
+    return { ok: true, aviso };
   });
 
 export const listPlansBasic = createServerFn({ method: "POST" })

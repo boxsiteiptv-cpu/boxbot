@@ -5,13 +5,14 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { LogIn, Pause, Play, CalendarClock, Loader2, KeyRound, Eye, Sparkles } from "lucide-react";
+import { AlertTriangle, LogIn, Pause, Play, CalendarClock, Loader2, KeyRound, Eye, Sparkles, Trash2 } from "lucide-react";
 import { brand } from "@/config/brand";
-import { listCompanies, suspendCompany, extendTrial, resetCompanyOwnerPassword, getCompanyDetails, setManualSubscription } from "@/lib/master.functions";
+import { deleteCompany, listCompanies, suspendCompany, extendTrial, resetCompanyOwnerPassword, getCompanyDetails, setManualSubscription } from "@/lib/master.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { adminGrantCredits } from "@/lib/credits.functions";
+import { isCompanyDeletionConfirmed } from "@/lib/company-delete";
 
 export const Route = createFileRoute("/master/empresas")({
   head: () => ({ meta: [{ title: `${brand.name} — Empresas` }] }),
@@ -26,6 +27,7 @@ function EmpresasPage() {
   const resetPwd = useServerFn(resetCompanyOwnerPassword);
   const details = useServerFn(getCompanyDetails);
   const grantCredits = useServerFn(adminGrantCredits);
+  const removeCompany = useServerFn(deleteCompany);
   const [detail, setDetail] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [rows, setRows] = useState<any[]>([]);
@@ -34,6 +36,9 @@ function EmpresasPage() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; nome: string } | null>(null);
+  const [deleteName, setDeleteName] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   async function reload() {
     setLoading(true);
@@ -103,6 +108,37 @@ function EmpresasPage() {
       toast.success(`Saldo agora: ${r.saldo} créditos`);
     } catch (e: any) {
       toast.error(e?.message || "Falha ao ajustar créditos");
+    }
+  }
+
+  function openDelete(c: { id: string; nome: string }) {
+    setDeleteTarget({ id: c.id, nome: c.nome });
+    setDeleteName("");
+  }
+
+  async function doDelete() {
+    if (!deleteTarget || !isCompanyDeletionConfirmed(deleteTarget.nome, deleteName)) return;
+    setDeleting(true);
+    try {
+      const result = await removeCompany({
+        data: { companyId: deleteTarget.id, companyName: deleteName },
+      });
+      toast.success(`Empresa "${deleteTarget.nome}" excluída`);
+      if (result.aviso) toast.warning(result.aviso, { duration: 10000 });
+      try {
+        if (sessionStorage.getItem("master_impersonate_company") === deleteTarget.id) {
+          sessionStorage.removeItem("master_impersonate_company");
+        }
+      } catch {}
+      if (detail?.company?.id === deleteTarget.id) setDetail(null);
+      setDeleteTarget(null);
+      setDeleteName("");
+      if (rows.length === 1 && page > 0) setPage((current) => Math.max(0, current - 1));
+      else await reload();
+    } catch (e: any) {
+      toast.error(e?.message || "Não foi possível excluir a empresa");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -188,6 +224,16 @@ function EmpresasPage() {
                   <Button size="sm" onClick={() => impersonate(c.id)} title="Entrar como">
                     <LogIn className="size-3.5 mr-1" /> Entrar
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => openDelete(c)}
+                    title="Excluir empresa"
+                    aria-label={`Excluir empresa ${c.nome}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
               </li>
             ))}
@@ -270,6 +316,59 @@ function EmpresasPage() {
               </Section>
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setDeleteTarget(null);
+            setDeleteName("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-5" /> Excluir empresa definitivamente
+            </DialogTitle>
+            <DialogDescription>
+              Conversas, contatos, CRM, configurações, assinatura e dados financeiros desta empresa serão apagados.
+              O login do responsável e as outras empresas serão preservados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">
+            Esta ação não pode ser desfeita. A conexão externa do WhatsApp também será removida quando possível.
+          </div>
+          <label className="space-y-2 text-sm">
+            <span>Digite <strong>{deleteTarget?.nome}</strong> para confirmar:</span>
+            <Input
+              autoFocus
+              value={deleteName}
+              onChange={(e) => setDeleteName(e.target.value)}
+              placeholder={deleteTarget?.nome ?? ""}
+              disabled={deleting}
+              autoComplete="off"
+            />
+          </label>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setDeleteTarget(null); setDeleteName(""); }}
+              disabled={deleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={doDelete}
+              disabled={deleting || !deleteTarget || !isCompanyDeletionConfirmed(deleteTarget.nome, deleteName)}
+            >
+              {deleting ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Trash2 className="size-4 mr-2" />}
+              {deleting ? "Excluindo…" : "Excluir definitivamente"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

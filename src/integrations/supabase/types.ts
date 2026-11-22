@@ -1842,6 +1842,10 @@ export type Database = {
         Args: { _company_id: string; _numero: string }
         Returns: undefined
       }
+      delete_company_permanently: {
+        Args: { _company_id: string; _company_name: string }
+        Returns: undefined
+      }
       fin_enable_for_company: {
         Args: { _company_id: string; _enable: boolean }
         Returns: undefined

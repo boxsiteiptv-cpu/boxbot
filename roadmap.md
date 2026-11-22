@@ -6,4 +6,6 @@
 - [x] Impedir que respostas enviadas pela própria plataforma sejam confundidas com atendimento humano.
 - [x] Testar pausa, retorno automático, ausência dos comandos e telas de ajuste fino.
 - [x] Apresentar uma base recomendada de créditos de IA para Mensal, Prata semestral e Ouro anual, sem alterar os planos.
+- [x] Adicionar exclusão de empresa no Master, restrita ao super-admin e com confirmação pelo nome, preservando usuários e demais empresas.
+- [x] Testar a exclusão com uma empresa temporária e confirmar que os dados relacionados são removidos sem afetar outras empresas.
 - [ ] Cadastrar a Lojastiko com o mesmo responsável da Boxbot — aguardando a escolha do plano.
