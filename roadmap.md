@@ -5,3 +5,5 @@
 - [x] Substituir palavras de pausa por pausa imediata no atendimento humano e retorno automático após 10, 20, 30 ou 60 minutos.
 - [x] Impedir que respostas enviadas pela própria plataforma sejam confundidas com atendimento humano.
 - [x] Testar pausa, retorno automático, ausência dos comandos e telas de ajuste fino.
+- [x] Apresentar uma base recomendada de créditos de IA para Mensal, Prata semestral e Ouro anual, sem alterar os planos.
+- [ ] Cadastrar a Lojastiko com o mesmo responsável da Boxbot — aguardando a escolha do plano.
