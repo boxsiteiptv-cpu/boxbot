@@ -120,8 +120,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           } catch {}
 
           if (attachment) {
-            const { saveWhatsappPdf } = await import("@/lib/whatsapp-document.server");
-            const saved = await saveWhatsappPdf(supabaseAdmin, companyId, inserted.id, instanceName, data, attachment);
+            const { saveWhatsappAttachment } = await import("@/lib/whatsapp-document.server");
+            const saved = await saveWhatsappAttachment(supabaseAdmin, companyId, inserted.id, instanceName, data, attachment);
             const { error: attachmentError } = await supabaseAdmin.from("mensagens").update({ anexo: saved as any }).eq("id", inserted.id).eq("company_id", companyId);
             if (attachmentError) throw new Error("Não foi possível registrar o anexo recebido.");
             const { data: documentStages } = await supabaseAdmin.from("crm_stage").select("id,nome,tipo,ordem").eq("company_id", companyId).order("ordem");

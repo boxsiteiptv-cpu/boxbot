@@ -96,8 +96,8 @@ export const deleteContact = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { removeWhatsappPdfs } = await import("./whatsapp-document.server");
-    await removeWhatsappPdfs(supabaseAdmin, data.companyId, data.numero);
+    const { removeWhatsappAttachments } = await import("./whatsapp-document.server");
+    await removeWhatsappAttachments(supabaseAdmin, data.companyId, data.numero);
     const { error } = await context.supabase.rpc("delete_company_contact", {
       _company_id: data.companyId,
       _numero: data.numero,

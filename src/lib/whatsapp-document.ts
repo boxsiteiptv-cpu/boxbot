@@ -1,4 +1,4 @@
-export const PDF_MAX_BYTES = 20 * 1024 * 1024;
+export const FILE_MAX_BYTES = 20 * 1024 * 1024;
 export const DOCUMENT_BUCKET = "whatsapp-documents";
 
 export interface DocumentAttachment {
@@ -25,29 +25,33 @@ export function unwrapWhatsappMessage(message: any): any {
 
 export function extractWhatsappContent(message: any): { text: string; attachment: DocumentAttachment | null } {
   const msg = unwrapWhatsappMessage(message);
-  const doc = msg.documentMessage;
+  const doc = msg.documentMessage || msg.imageMessage || msg.videoMessage || msg.audioMessage || msg.stickerMessage;
   const caption = msg.conversation || msg.extendedTextMessage?.text
     || msg.imageMessage?.caption || msg.videoMessage?.caption || doc?.caption || "";
   if (!doc) return { text: caption, attachment: null };
-  const name = typeof doc.fileName === "string" && doc.fileName.trim() ? doc.fileName : "documento.pdf";
-  const mime = String(doc.mimetype || (name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream"));
+  const defaultName = msg.imageMessage ? "imagem.jpg" : msg.videoMessage ? "video.mp4"
+    : msg.audioMessage ? "audio.ogg" : msg.stickerMessage ? "figurinha.webp" : "documento";
+  const name = typeof doc.fileName === "string" && doc.fileName.trim() ? doc.fileName : defaultName;
+  const fallbackMime = msg.imageMessage ? "image/jpeg" : msg.videoMessage ? "video/mp4"
+    : msg.audioMessage ? "audio/ogg" : msg.stickerMessage ? "image/webp"
+    : name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream";
+  const mime = String(doc.mimetype || fallbackMime).split(";")[0]?.trim() || "application/octet-stream";
   const rawSize = typeof doc.fileLength === "object" ? doc.fileLength?.low : doc.fileLength;
   const size = Number(rawSize);
   const attachment: DocumentAttachment = {
     name, mime, size: Number.isFinite(size) && size > 0 ? size : null,
     path: null,
-    error: mime !== "application/pdf" ? "Somente documentos PDF podem ser baixados aqui."
-      : size > PDF_MAX_BYTES ? "O PDF ultrapassa o limite de 20 MB. Envie um arquivo menor; o original não foi cortado." : null,
+    error: size > FILE_MAX_BYTES ? "O arquivo ultrapassa o limite de 20 MB. Envie um arquivo menor; o original não foi cortado." : null,
   };
   return { text: caption || `[Documento recebido: ${name}]`, attachment };
 }
 
-export function decodePdf(base64: string): Uint8Array {
-  const raw = base64.replace(/^data:application\/pdf;base64,/, "").replace(/\s/g, "");
-  if (raw.length > Math.ceil(PDF_MAX_BYTES / 3) * 4) throw new Error("O PDF ultrapassa o limite de 20 MB. O original não foi cortado.");
+export function decodeAttachment(base64: string): Uint8Array {
+  const raw = base64.replace(/^data:[^,]*;base64,/, "").replace(/\s/g, "");
+  if (raw.length > Math.ceil(FILE_MAX_BYTES / 3) * 4) throw new Error("O arquivo ultrapassa o limite de 20 MB. O original não foi cortado.");
   let binary: string;
-  try { binary = atob(raw); } catch { throw new Error("O PDF recebido está inválido. Solicite o reenvio."); }
-  if (!binary.startsWith("%PDF-")) throw new Error("O arquivo recebido não é um PDF válido. Solicite o reenvio.");
-  if (binary.length > PDF_MAX_BYTES) throw new Error("O PDF ultrapassa o limite de 20 MB. O original não foi cortado.");
+  try { binary = atob(raw); } catch { throw new Error("O arquivo recebido está inválido. Solicite o reenvio."); }
+  if (!binary.length) throw new Error("O arquivo recebido está vazio. Solicite o reenvio.");
+  if (binary.length > FILE_MAX_BYTES) throw new Error("O arquivo ultrapassa o limite de 20 MB. O original não foi cortado.");
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }

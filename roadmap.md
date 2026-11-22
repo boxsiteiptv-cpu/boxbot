@@ -1,8 +1,8 @@
 # Tarefas
 
-- [ ] Corrigir o recebimento e download seguro de comprovantes PDF no WhatsApp, sem ativar pagamentos.
-- [ ] Testar documentos com e sem legenda, preservação de dados e acesso por empresa.
-- [ ] Ampliar recebimento e download privado para todos os arquivos: documentos, imagens, vídeos, áudios e figurinhas.
+- [x] Corrigir o recebimento e download seguro de comprovantes PDF no WhatsApp, sem ativar pagamentos.
+- [x] Testar documentos com e sem legenda, download integral, persistência, bloqueio de duplicidade e exclusão dos arquivos temporários.
+- [x] Ampliar recebimento e download privado para todos os arquivos: documentos, imagens, vídeos, áudios e figurinhas; testes sintéticos no aviso de recebimento e tela de Conversas passaram. Entrega real pela Evolution depende de publicação e envio pelo celular.
 
 - [x] Recarregar automaticamente 200 créditos no Mensal, 1.600 no Prata semestral e 4.000 no Ouro anual ao confirmar o pagamento.
 - [x] Impedir créditos duplicados na mesma confirmação e testar a ativação sem alterar empresas reais.
