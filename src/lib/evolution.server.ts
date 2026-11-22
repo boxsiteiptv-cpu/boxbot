@@ -176,6 +176,15 @@ export async function evoLogout(instanceName: string) {
   return evo(`/instance/logout/${encodeURIComponent(instanceName)}`, { method: "DELETE" });
 }
 
+export async function evoGetMediaBase64(instanceName: string, message: any): Promise<string> {
+  const result: any = await evo(`/chat/getBase64FromMediaMessage/${encodeURIComponent(instanceName)}`, {
+    method: "POST", json: { message, convertToMp4: false }, signal: AbortSignal.timeout(20000),
+  });
+  const base64 = result?.base64 || result?.data?.base64;
+  if (typeof base64 !== "string" || !base64) throw new Error("Documento indisponível na Evolution.");
+  return base64;
+}
+
 export async function evoDelete(instanceName: string) {
   return evo(`/instance/delete/${encodeURIComponent(instanceName)}`, { method: "DELETE" });
 }

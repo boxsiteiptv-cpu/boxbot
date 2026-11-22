@@ -1352,6 +1352,7 @@ export type Database = {
       }
       mensagens: {
         Row: {
+          anexo: Json | null
           autor: string
           company_id: string
           contato_nome: string | null
@@ -1364,6 +1365,7 @@ export type Database = {
           whatsapp_message_id: string | null
         }
         Insert: {
+          anexo?: Json | null
           autor: string
           company_id: string
           contato_nome?: string | null
@@ -1376,6 +1378,7 @@ export type Database = {
           whatsapp_message_id?: string | null
         }
         Update: {
+          anexo?: Json | null
           autor?: string
           company_id?: string
           contato_nome?: string | null

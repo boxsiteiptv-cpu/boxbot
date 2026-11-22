@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { typingDelayMs } from "@/lib/response-speed";
+import { extractWhatsappContent } from "@/lib/whatsapp-document";
 
 export const Route = createFileRoute("/api/public/whatsapp-webhook")({
   server: {
@@ -33,13 +34,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
 
           const number = remoteJid.split("@")[0];
           const pushName: string | undefined = data?.pushName;
-          const msg = data?.message ?? {};
-          const text: string =
-            msg.conversation ||
-            msg.extendedTextMessage?.text ||
-            msg.imageMessage?.caption ||
-            msg.videoMessage?.caption ||
-            "";
+          const { text, attachment } = extractWhatsappContent(data?.message);
           // Mensagens próprias sem texto também pausam: podem ser áudio, imagem ou documento do atendente.
 
           const suppliedToken = new URL(request.url).searchParams.get("t") || request.headers.get("x-webhook-token") || "";
@@ -97,7 +92,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           }
 
           const insertedAt = new Date().toISOString();
-          const { data: inserted } = await (supabaseAdmin as any)
+          const { data: inserted, error: insertError } = await (supabaseAdmin as any)
             .from("mensagens")
             .insert({
               company_id: companyId,
@@ -107,11 +102,13 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
               direcao: "entrada",
               autor: "contato",
               texto: text,
+              ...(attachment ? { anexo: attachment } : {}),
               whatsapp_message_id: whatsappMessageId,
               created_at: insertedAt,
             })
             .select("id, created_at")
             .maybeSingle();
+          if (insertError || !inserted) throw new Error("Não foi possível registrar a mensagem recebida.");
           const myCreatedAt = inserted?.created_at || insertedAt;
 
           // Dispara webhooks externos (best-effort, não bloqueia)
@@ -121,6 +118,17 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
               numero: number, contato_nome: pushName ?? null, texto: text, message_id: inserted?.id,
             });
           } catch {}
+
+          if (attachment) {
+            const { saveWhatsappPdf } = await import("@/lib/whatsapp-document.server");
+            const saved = await saveWhatsappPdf(supabaseAdmin, companyId, inserted.id, instanceName, data, attachment);
+            const { error: attachmentError } = await supabaseAdmin.from("mensagens").update({ anexo: saved as any }).eq("id", inserted.id).eq("company_id", companyId);
+            if (attachmentError) throw new Error("Não foi possível registrar o anexo recebido.");
+            const { data: documentStages } = await supabaseAdmin.from("crm_stage").select("id,nome,tipo,ordem").eq("company_id", companyId).order("ordem");
+            await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, documentStages ?? []);
+            // A receipt is available for human review, not automatic settlement or text-only AI analysis.
+            return new Response("document-received", { status: 200 });
+          }
 
           // Captura UTM da primeira mensagem do contato (padrão [utm:source/medium/campaign])
           try {

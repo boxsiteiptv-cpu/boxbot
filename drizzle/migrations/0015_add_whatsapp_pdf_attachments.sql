@@ -1,0 +1,2 @@
+ALTER TABLE public.mensagens ADD COLUMN anexo jsonb;
+CREATE POLICY whatsapp_documents_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'whatsapp-documents' AND EXISTS (SELECT 1 FROM public.mensagens m WHERE m.anexo->>'path' = storage.objects.name AND (public.is_super_admin() OR public.has_company_access(m.company_id))));

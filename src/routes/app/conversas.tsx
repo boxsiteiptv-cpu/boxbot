@@ -16,6 +16,8 @@ import { LeadDrawer, type LeadCard, type Stage, type Member } from "@/components
 import { listTemplates, type MessageTemplate } from "@/lib/templates.functions";
 import { deleteContact } from "@/lib/plan.functions";
 import { isPauseActive } from "@/lib/ia-pause";
+import { ChatDocument } from "@/components/chat-document";
+import type { DocumentAttachment } from "@/lib/whatsapp-document";
 import {
   chatSoundStorageKey,
   playMessageSound,
@@ -46,6 +48,7 @@ interface Msg {
   id: string; numero: string; contato_nome: string | null;
   direcao: "entrada" | "saida"; autor: "ia" | "humano" | "contato";
   texto: string; created_at: string; user_id: string | null;
+  company_id: string; anexo?: DocumentAttachment | null;
 }
 
 type Filter = "todas" | "nao_lidas" | "minhas" | "ia_ativa" | "resolvidas";
@@ -168,6 +171,13 @@ function ConversasPage() {
               }
             } catch {}
           }
+        },
+      )
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "mensagens", filter: `company_id=eq.${companyId}` },
+        (payload) => {
+          const updated = payload.new as Msg;
+          setMsgs((current) => current.map((item) => item.id === updated.id ? updated : item));
         },
       )
       .on("postgres_changes",
@@ -703,6 +713,7 @@ function Bubble({ m }: { m: Msg }) {
           </span>
         )}
         <div className="whitespace-pre-wrap break-words">{m.texto}</div>
+        {m.anexo && <ChatDocument attachment={m.anexo} messageId={m.id} companyId={m.company_id} />}
         <div className={`text-[10.5px] mt-1 ${isOut ? "opacity-70" : "text-muted-foreground"}`}>
           {new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
         </div>

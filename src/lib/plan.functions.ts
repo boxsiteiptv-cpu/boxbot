@@ -95,6 +95,9 @@ export const deleteContact = createServerFn({ method: "POST" })
       throw new Error("Você não tem acesso a esta empresa.");
     }
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { removeWhatsappPdfs } = await import("./whatsapp-document.server");
+    await removeWhatsappPdfs(supabaseAdmin, data.companyId, data.numero);
     const { error } = await context.supabase.rpc("delete_company_contact", {
       _company_id: data.companyId,
       _numero: data.numero,
