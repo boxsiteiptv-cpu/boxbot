@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/config/brand";
-import { Hand, MessageSquareText, Send, Sparkles, User, Search, Bot, ExternalLink, Star, Trash2 } from "lucide-react";
+import { Hand, MessageSquareText, Send, Sparkles, User, Search, Bot, ExternalLink, Star, Trash2, Volume2, VolumeX } from "lucide-react";
 import { sendCsat } from "@/lib/csat.functions";
 import { toast } from "sonner";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
@@ -16,6 +16,12 @@ import { LeadDrawer, type LeadCard, type Stage, type Member } from "@/components
 import { listTemplates, type MessageTemplate } from "@/lib/templates.functions";
 import { deleteContact } from "@/lib/plan.functions";
 import { isPauseActive } from "@/lib/ia-pause";
+import {
+  chatSoundStorageKey,
+  playMessageSound,
+  shouldPlayMessageSound,
+  unlockMessageSound,
+} from "@/lib/message-sound";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -79,10 +85,56 @@ function ConversasPage() {
   const [deleting, setDeleting] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const soundEnabledRef = useRef(false);
+  const soundContextRef = useRef<AudioContext | null>(null);
+  const soundedMessagesRef = useRef(new Set<string>());
 
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    soundedMessagesRef.current.clear();
+    if (!companyId) {
+      setSoundEnabled(false);
+      return;
+    }
+
+    let saved = false;
+    try { saved = localStorage.getItem(chatSoundStorageKey(companyId)) === "true"; } catch {}
+    setSoundEnabled(saved);
+    soundEnabledRef.current = saved;
+
+    const previousContext = soundContextRef.current;
+    soundContextRef.current = null;
+    if (previousContext && previousContext.state !== "closed") void previousContext.close();
+
+    return () => {
+      const context = soundContextRef.current;
+      soundContextRef.current = null;
+      if (context && context.state !== "closed") void context.close();
+    };
+  }, [companyId]);
+
+  useEffect(() => {
+    if (!soundEnabled) return;
+    const unlock = () => {
+      void unlockMessageSound(soundContextRef.current)
+        .then((context) => { soundContextRef.current = context; })
+        .catch(() => {});
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (!companyId) return;
@@ -93,6 +145,18 @@ function ConversasPage() {
         { event: "INSERT", schema: "public", table: "mensagens", filter: `company_id=eq.${companyId}` },
         (payload) => {
           const m = payload.new as Msg;
+          const alreadyPlayed = soundedMessagesRef.current.has(m.id);
+          if (m.direcao === "entrada") soundedMessagesRef.current.add(m.id);
+          if (shouldPlayMessageSound({ enabled: soundEnabledRef.current, direction: m.direcao, alreadyPlayed })) {
+            void unlockMessageSound(soundContextRef.current)
+              .then((context) => {
+                soundContextRef.current = context;
+                if (soundEnabledRef.current) playMessageSound(context);
+              })
+              .catch(() => {
+                toast.info("Clique no controle de som para permitir os avisos do navegador.");
+              });
+          }
           setMsgs((current) => current.some((item) => item.id === m.id)
             ? current
             : [m, ...current].slice(0, 500));
@@ -238,6 +302,30 @@ function ConversasPage() {
   }, [active, conversations.length]);
 
 
+  async function toggleSound(enabled: boolean) {
+    if (!companyId) return;
+    if (!enabled) {
+      soundEnabledRef.current = false;
+      setSoundEnabled(false);
+      try { localStorage.setItem(chatSoundStorageKey(companyId), "false"); } catch {}
+      return;
+    }
+
+    try {
+      const context = await unlockMessageSound(soundContextRef.current);
+      if (!context || !playMessageSound(context)) {
+        throw new Error("Áudio indisponível");
+      }
+      soundContextRef.current = context;
+      soundEnabledRef.current = true;
+      setSoundEnabled(true);
+      try { localStorage.setItem(chatSoundStorageKey(companyId), "true"); } catch {}
+      toast.success("Som de novas mensagens ativado.");
+    } catch {
+      toast.error("Não foi possível ativar o som. Verifique se o navegador permite áudio neste site.");
+    }
+  }
+
   async function toggleIa(v: boolean) {
     if (!active) return;
     setPauses((p) => ({ ...p, [active]: !v })); // optimistic
@@ -304,9 +392,24 @@ function ConversasPage() {
           <h1 className="font-display text-[26px] font-extrabold tracking-tight flex items-center gap-2">Conversas <HelpTip text="Caixa de entrada unificada do WhatsApp. Filtre por status, assuma um atendimento manualmente, envie CSAT e responda em nome do agente." /></h1>
           <p className="text-sm text-muted-foreground">Inbox em tempo real do WhatsApp</p>
         </div>
-        <FilterTabs value={filter} onChange={setFilter} counts={{
-          nao_lidas: Object.values(unread).reduce((a, b) => a + b, 0),
-        }} />
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? "Desativar som de novas mensagens" : "Ativar som de novas mensagens"}
+            title="Avisa com um toque suave quando um cliente enviar uma mensagem"
+            onClick={() => void toggleSound(!soundEnabled)}
+            className={soundEnabled ? "border-[color:var(--brand)] text-[color:var(--brand-text)] bg-[color:var(--brand-soft)]" : ""}
+          >
+            {soundEnabled ? <Volume2 className="size-4 mr-1.5" /> : <VolumeX className="size-4 mr-1.5" />}
+            Som {soundEnabled ? "ativado" : "desativado"}
+          </Button>
+          <FilterTabs value={filter} onChange={setFilter} counts={{
+            nao_lidas: Object.values(unread).reduce((a, b) => a + b, 0),
+          }} />
+        </div>
       </header>
 
       <div className="grid md:grid-cols-[320px_1fr] xl:grid-cols-[320px_1fr_300px] border border-[color:var(--hairline)] rounded-2xl overflow-hidden h-[calc(100vh-200px)] min-h-[500px] bg-[color:var(--panel)]">
