@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { brand } from "@/config/brand";
 import { planIntervalLabel } from "@/lib/plan-interval";
+import { defaultCreditsForInterval } from "@/lib/plan-credits";
 import { toast } from "sonner";
 import { Plus, Edit3, Star, Loader2, Trash2, Package } from "lucide-react";
 
@@ -31,6 +32,8 @@ type Plan = {
   limite_instancias: number;
   limite_usuarios: number;
   limite_contatos: number;
+  creditos_mensais: number;
+  creditos_trial: number;
   features: string[];
   destaque: boolean;
   ativo: boolean;
@@ -52,6 +55,8 @@ const empty: Partial<Plan> = {
   limite_instancias: 1,
   limite_usuarios: 2,
   limite_contatos: 1000,
+  creditos_mensais: defaultCreditsForInterval("month"),
+  creditos_trial: 100,
   features: [],
   destaque: false,
   ativo: true,
@@ -99,6 +104,8 @@ function PlanosPage() {
       limite_instancias: 1,
       limite_usuarios: Number(editing.limite_usuarios ?? 0),
       limite_contatos: Number(editing.limite_contatos ?? 0),
+      creditos_mensais: Number(editing.creditos_mensais ?? defaultCreditsForInterval(editing.intervalo ?? "month")),
+      creditos_trial: Number(editing.creditos_trial ?? 100),
       features: featuresText.split("\n").map((s) => s.trim()).filter(Boolean),
       destaque: !!editing.destaque,
       ativo: !!editing.ativo,
@@ -174,6 +181,7 @@ function PlanosPage() {
                 <Limit label="WhatsApp" v={1} />
                 <Limit label="Usuários" v={p.limite_usuarios} />
                 <Limit label="Contatos" v={p.limite_contatos} />
+                <Limit label="Créditos IA" v={p.creditos_mensais} />
               </div>
               <div className="flex items-center justify-between pt-2 mt-auto border-t">
                 <div className="flex items-center gap-2">
@@ -229,6 +237,8 @@ function PlanosPage() {
               <Field label="Limite instâncias"><Input type="number" value={1} disabled /></Field>
               <Field label="Limite usuários"><Input type="number" value={editing.limite_usuarios ?? 0} onChange={(e) => setEditing({ ...editing, limite_usuarios: Number(e.target.value) })} /></Field>
               <Field label="Limite contatos"><Input type="number" value={editing.limite_contatos ?? 0} onChange={(e) => setEditing({ ...editing, limite_contatos: Number(e.target.value) })} /></Field>
+              <Field label="Créditos IA por pagamento"><Input type="number" min={0} value={editing.creditos_mensais ?? defaultCreditsForInterval(editing.intervalo ?? "month")} onChange={(e) => setEditing({ ...editing, creditos_mensais: Number(e.target.value) })} /></Field>
+              <Field label="Créditos IA no trial"><Input type="number" min={0} value={editing.creditos_trial ?? 100} onChange={(e) => setEditing({ ...editing, creditos_trial: Number(e.target.value) })} /></Field>
               <Field label="Features (uma por linha)" full>
                 <Textarea rows={5} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} placeholder="1 número de WhatsApp&#10;Integração Google Agenda&#10;..." />
               </Field>

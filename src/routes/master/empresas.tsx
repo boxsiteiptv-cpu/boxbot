@@ -407,7 +407,7 @@ function StatusBadge({ s }: { s: string }) {
 
 function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => void }) {
   const save = useServerFn(setManualSubscription);
-  const [plans, setPlans] = useState<{ id: string; nome: string }[]>([]);
+  const [plans, setPlans] = useState<{ id: string; nome: string; creditos_mensais: number }[]>([]);
   const sub = detail.subscription;
   const [planId, setPlanId] = useState<string>(sub?.plan_id ?? sub?.plan?.id ?? "");
   const [status, setStatus] = useState<string>(detail.company.status_cobranca ?? "pendente");
@@ -416,16 +416,24 @@ function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => voi
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    supabase.from("plan").select("id, nome").order("ordem").then(({ data }) => setPlans(data ?? []));
+    supabase.from("plan").select("id, nome, creditos_mensais").order("ordem").then(({ data }) => setPlans(data ?? []));
   }, []);
 
   async function submit() {
     if (status === "ativo" && !planId) return toast.error("Escolha o plano antes de ativar.");
-    if (!confirm(`Confirmar: status "${status}"${validade ? `, válido até ${new Date(validade + "T12:00").toLocaleDateString("pt-BR")}` : ""}?`)) return;
+    const selectedPlan = plans.find((p) => p.id === planId);
+    const creditInfo = status === "ativo" && selectedPlan
+      ? `\nNova confirmação: recarrega ${selectedPlan.creditos_mensais.toLocaleString("pt-BR")} créditos de IA.`
+      : "";
+    if (!confirm(`Confirmar: status "${status}"${validade ? `, válido até ${new Date(validade + "T12:00").toLocaleDateString("pt-BR")}` : ""}?${creditInfo}`)) return;
     setSaving(true);
     try {
-      await save({ data: { companyId: detail.company.id, planId: planId || null, status, validade: validade || null } });
-      toast.success("Assinatura atualizada");
+      const result = await save({ data: { companyId: detail.company.id, planId: planId || null, status, validade: validade || null } });
+      if (result.creditosRecarregados !== null) {
+        toast.success(`Pagamento confirmado: ${result.creditosRecarregados.toLocaleString("pt-BR")} créditos disponíveis.`);
+      } else {
+        toast.success("Assinatura atualizada sem nova recarga");
+      }
       onSaved();
     } catch (e: any) {
       toast.error(e?.message || "Falha ao salvar");
@@ -440,7 +448,7 @@ function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => voi
       <div>
         <h3 className="font-semibold text-sm">Ativação manual (pagamento por link)</h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Use depois de conferir o recebimento. Nada é ativado automaticamente pelo clique no link ou pelo comprovante.
+          Use depois de conferir o recebimento. Ao salvar como Ativo (pago), os créditos do plano são recarregados. A mesma combinação de plano e validade não recarrega duas vezes; na renovação, informe a nova validade.
         </p>
       </div>
       <div className="grid sm:grid-cols-3 gap-3">

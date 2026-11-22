@@ -1865,6 +1865,15 @@ export type Database = {
         Args: { _company_id: string; _plan_slug: string }
         Returns: number
       }
+      topup_plan_credits_once: {
+        Args: {
+          _company_id: string
+          _plan_slug: string
+          _reference: string
+          _resetam_em?: string
+        }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "super_admin"

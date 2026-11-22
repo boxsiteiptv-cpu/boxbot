@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Recarregar automaticamente 200 créditos no Mensal, 1.600 no Prata semestral e 4.000 no Ouro anual ao confirmar o pagamento.
+- [x] Impedir créditos duplicados na mesma confirmação e testar a ativação sem alterar empresas reais.
 - [x] Adicionar exclusão confirmada do contato na tela **Conversas**, limitada à empresa e removendo apenas os dados relacionados àquele número.
 - [x] Testar a exclusão no fluxo real sem afetar outros contatos, empresas ou integrações.
 - [x] Substituir palavras de pausa por pausa imediata no atendimento humano e retorno automático após 10, 20, 30 ou 60 minutos.

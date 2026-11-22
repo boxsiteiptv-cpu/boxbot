@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
 import { allowsFinanceiro } from "@/lib/plan-features";
 import { companyOwnerAccountsToDelete, isCompanyDeletionConfirmed } from "@/lib/company-delete";
+import { manualCreditReference, shouldTopupManualSubscription } from "@/lib/plan-credits";
 
 async function assertSuper(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -497,6 +498,7 @@ export const setManualSubscription = createServerFn({ method: "POST" })
   .inputValidator((d: { companyId: string; planId: string | null; status: string; validade: string | null }) => {
     const allowed = ["ativo", "pendente", "suspenso", "trial"];
     if (!allowed.includes(d.status)) throw new Error("Status inválido");
+    if (d.status === "ativo" && !d.planId) throw new Error("Escolha o plano antes de confirmar o pagamento.");
     if (d.validade && isNaN(new Date(d.validade).getTime())) throw new Error("Validade inválida");
     return { companyId: String(d.companyId), planId: d.planId || null, status: d.status, validade: d.validade || null };
   })
@@ -525,8 +527,11 @@ export const setManualSubscription = createServerFn({ method: "POST" })
         .insert({ ...subPatch, company_id: data.companyId, provider: "manual" } as any);
       if (error) throw error;
     }
+    let creditosRecarregados: number | null = null;
     if (data.planId) {
-      const { data: p } = await supabaseAdmin.from("plan").select("slug").eq("id", data.planId).maybeSingle();
+      const { data: p, error: planError } = await supabaseAdmin
+        .from("plan").select("slug").eq("id", data.planId).maybeSingle();
+      if (planError) throw planError;
       if (p?.slug) {
         const financeiroAtivo = allowsFinanceiro(p.slug);
         const { error } = await supabaseAdmin.from("company")
@@ -537,7 +542,29 @@ export const setManualSubscription = createServerFn({ method: "POST" })
           const { error: categoriesError } = await supabaseAdmin.rpc("seed_fin_categorias", { _company_id: data.companyId });
           if (categoriesError) throw categoriesError;
         }
+
+        const reference = manualCreditReference({ companyId: data.companyId, planId: data.planId, validadeIso });
+        const { data: previousTopup, error: ledgerError } = await supabaseAdmin
+          .from("credit_ledger").select("id")
+          .eq("company_id", data.companyId).eq("motivo", "plan_topup").eq("ref", reference)
+          .maybeSingle();
+        if (ledgerError) throw ledgerError;
+
+        if (shouldTopupManualSubscription({
+          status: data.status,
+          planId: data.planId,
+          referenceAlreadyApplied: !!previousTopup,
+        })) {
+          const { data: saldo, error: topupError } = await supabaseAdmin.rpc("topup_plan_credits_once", {
+            _company_id: data.companyId,
+            _plan_slug: p.slug,
+            _reference: reference,
+            _resetam_em: validadeIso ?? undefined,
+          });
+          if (topupError) throw new Error("A assinatura foi salva, mas os créditos não foram recarregados. Salve novamente com os mesmos dados.");
+          creditosRecarregados = saldo;
+        }
       }
     }
-    return { ok: true };
+    return { ok: true, creditosRecarregados };
   });
