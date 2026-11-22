@@ -1,5 +1,9 @@
 # Tarefas
 
+- [x] Corrigir o silêncio após arquivos com leitura dos formatos suportados e aviso de falha, preservando pausas e sem confirmar pagamento.
+- [ ] Validar confirmação de arquivo no WhatsApp real — depende de publicação e envio pelo celular.
+- [x] Incluir leitura e conferência do conteúdo de documentos recebidos pelo agente, sem confirmar recebimento financeiro e com aviso para formatos não suportados; PDF fictício lido no modelo atual e 31 testes passaram.
+
 - [x] Corrigir o recebimento e download seguro de comprovantes PDF no WhatsApp, sem ativar pagamentos.
 - [x] Testar documentos com e sem legenda, download integral, persistência, bloqueio de duplicidade e exclusão dos arquivos temporários.
 - [x] Ampliar recebimento e download privado para todos os arquivos: documentos, imagens, vídeos, áudios e figurinhas; testes sintéticos no aviso de recebimento e tela de Conversas passaram. Entrega real pela Evolution depende de publicação e envio pelo celular.

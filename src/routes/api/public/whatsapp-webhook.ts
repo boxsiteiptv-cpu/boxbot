@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { typingDelayMs } from "@/lib/response-speed";
-import { extractWhatsappContent } from "@/lib/whatsapp-document";
+import { extractWhatsappContent, type DocumentAttachment } from "@/lib/whatsapp-document";
+import { acknowledgeAttachment } from "@/lib/attachment-reply";
+import { ATTACHMENT_SAFETY } from "@/lib/attachment-input";
+import type { ChatMsg } from "@/lib/lovable-ai.server";
 
 export const Route = createFileRoute("/api/public/whatsapp-webhook")({
   server: {
@@ -11,7 +14,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const payload: any = await request.json().catch(() => ({}));
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { evoSendText, evoSendPresence } = await import("@/lib/evolution.server");
-          const { lovableAiChat } = await import("@/lib/lovable-ai.server");
+          const { lovableAiChat, AttachmentAiError } = await import("@/lib/lovable-ai.server");
           const { buildSystemPrompt, parseAiOutput } = await import("@/lib/ai-prompt");
           const { calculatePauseUntil } = await import("@/lib/ia-pause");
 
@@ -119,15 +122,13 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             });
           } catch {}
 
+          let savedAttachment: DocumentAttachment | null = null;
           if (attachment) {
             const { saveWhatsappAttachment } = await import("@/lib/whatsapp-document.server");
             const saved = await saveWhatsappAttachment(supabaseAdmin, companyId, inserted.id, instanceName, data, attachment);
             const { error: attachmentError } = await supabaseAdmin.from("mensagens").update({ anexo: saved as any }).eq("id", inserted.id).eq("company_id", companyId);
             if (attachmentError) throw new Error("Não foi possível registrar o anexo recebido.");
-            const { data: documentStages } = await supabaseAdmin.from("crm_stage").select("id,nome,tipo,ordem").eq("company_id", companyId).order("ordem");
-            await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, documentStages ?? []);
-            // A receipt is available for human review, not automatic settlement or text-only AI analysis.
-            return new Response("document-received", { status: 200 });
+            savedAttachment = saved;
           }
 
           // Captura UTM da primeira mensagem do contato (padrão [utm:source/medium/campaign])
@@ -228,6 +229,34 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             console.error("[business-hours]", e?.message);
           }
 
+          const replyAttachmentFailure = async (failed: DocumentAttachment) => {
+            await upsertCard(supabaseAdmin, companyId, userId, number, pushName, text, stages);
+            const result = await acknowledgeAttachment(failed, {
+              isPaused: () => isContactPaused(supabaseAdmin, companyId, number),
+              hasRecentHumanReply: async () => {
+                const { data: recent, error } = await supabaseAdmin.from("mensagens")
+                  .select("id").eq("company_id", companyId).eq("numero", number)
+                  .eq("direcao", "saida").eq("autor", "humano")
+                  .gte("created_at", new Date(Date.now() - 90_000).toISOString()).limit(1);
+                if (error) throw new Error("Não foi possível verificar o atendimento humano.");
+                return (recent?.length ?? 0) > 0;
+              },
+              throttleReason: () => getAiThrottleReason(supabaseAdmin, companyId, number),
+              send: (reply) => evoSendText(instanceName, number, reply),
+              record: async (reply) => {
+                const { error } = await supabaseAdmin.from("mensagens").insert({
+                  company_id: companyId, user_id: userId, numero: number,
+                  contato_nome: pushName ?? null, direcao: "saida", autor: "ia", texto: reply,
+                });
+                if (error) throw new Error("Não foi possível registrar a confirmação de recebimento.");
+              },
+            });
+            return new Response(result, { status: 200 });
+          };
+          if (savedAttachment?.error || (savedAttachment && !savedAttachment.path)) {
+            return await replyAttachmentFailure(savedAttachment);
+          }
+
           const bufferSec = Math.max(0, Math.min(20, Number(cfg?.segundos_buffer ?? 8)));
           if (bufferSec > 0) {
             await new Promise((r) => setTimeout(r, bufferSec * 1000));
@@ -269,7 +298,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const [{ data: histDesc }, { data: cardRow }, { data: googleIntegration }] = await Promise.all([
             supabaseAdmin
               .from("mensagens")
-              .select("autor,direcao,texto,created_at")
+              .select("id,autor,direcao,texto,created_at,anexo")
               .eq("company_id", companyId)
               .eq("numero", number)
               .order("created_at", { ascending: false })
@@ -310,7 +339,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             googleConectado: !!googleIntegration?.conectado,
           });
 
-          const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+          const messages: ChatMsg[] = [
             { role: "system", content: system },
             ...historico.map((m) => ({
               role: (m.direcao === "entrada" ? "user" : "assistant") as "user" | "assistant",
@@ -321,9 +350,34 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             messages.push({ role: "user", content: text });
           }
 
+          const pendingAttachments: Array<{ id: string; anexo: DocumentAttachment }> = [];
+          for (const row of histDesc ?? []) {
+            if (row.direcao === "saida") break;
+            if (row.anexo) pendingAttachments.push({ id: row.id, anexo: row.anexo as unknown as DocumentAttachment });
+          }
+          const { allowsProvider } = await import("@/lib/plan-features");
+          let providerChoice = ((cfg as any)?.ai_provider || "gemini") as string;
+          let modelChoice = ((cfg as any)?.ai_model || "google/gemini-2.5-flash") as string;
+          if (!allowsProvider(plan.slug, providerChoice)) {
+            providerChoice = "gemini";
+            modelChoice = "google/gemini-2.5-flash";
+          }
+          if (pendingAttachments.length) {
+            try {
+              if (providerChoice !== "gemini") throw new Error("A leitura de arquivos ainda não está disponível para o provedor configurado nesta empresa.");
+              const { loadAttachmentInputs } = await import("@/lib/attachment-input.server");
+              const mediaParts = await loadAttachmentInputs(supabaseAdmin, companyId, pendingAttachments.reverse());
+              messages.splice(1, 0, { role: "system", content: ATTACHMENT_SAFETY });
+              messages.push({ role: "user", content: "Confira os arquivos enviados e responda à solicitação do cliente.", mediaParts });
+            } catch (error) {
+              const failed = pendingAttachments[0]?.anexo;
+              if (failed) return await replyAttachmentFailure({ ...failed, error: error instanceof Error ? error.message : "Não consegui ler o arquivo. Envie novamente." });
+              throw error;
+            }
+          }
+
           // Enforcement de créditos: cada resposta da IA consome 1 crédito.
           // Se zerou, a IA não responde — exige assinatura/recarga.
-          const { allowsProvider } = await import("@/lib/plan-features");
           const { data: hasCredit } = await supabaseAdmin.rpc("consume_ai_credit", {
             _company_id: companyId,
             _ref: number,
@@ -339,12 +393,6 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             console.warn("[whatsapp.safety] resposta pausada", throttleReason, companyId, number);
             return new Response(throttleReason, { status: 200 });
           }
-          let providerChoice = ((cfg as any)?.ai_provider || "gemini") as string;
-          let modelChoice = ((cfg as any)?.ai_model || "google/gemini-2.5-flash") as string;
-          if (!allowsProvider(plan.slug, providerChoice)) {
-            providerChoice = "gemini";
-            modelChoice = "google/gemini-2.5-flash";
-          }
 
           let rawReply = "";
           let aiDurationMs = 0;
@@ -358,10 +406,22 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             });
           } catch (e: any) {
             console.error("[ai]", e?.message);
+            if (pendingAttachments.length) {
+              const failed = pendingAttachments[0]?.anexo;
+              if (failed) {
+                const response = await replyAttachmentFailure({ ...failed, error: e instanceof AttachmentAiError ? e.message : "Não consegui concluir a leitura do arquivo agora. A conferência do responsável continua necessária." });
+                if (e instanceof AttachmentAiError && e.status === 403) return new Response(await response.text(), { status: 403 });
+                return response;
+              }
+            }
           } finally {
             aiDurationMs = Date.now() - aiStartedAt;
           }
 
+          if (!rawReply.trim() && pendingAttachments.length) {
+            const failed = pendingAttachments[0]?.anexo;
+            if (failed) return await replyAttachmentFailure({ ...failed, error: "O agente não retornou uma leitura do arquivo. A conferência ficará com o responsável." });
+          }
           const { parts, stage, agendar } = parseAiOutput(rawReply, stages.map((s) => ({ nome: s.nome, tipo: s.tipo })));
           const finalParts = sanitizeAiParts(responderEmPartes ? parts : [parts.join(" ")]);
 
