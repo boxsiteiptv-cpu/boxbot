@@ -124,7 +124,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: `window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', 'AW-18590209343');`,
+gtag('config', 'AW-18590209343');
+gtag('config', 'GTM-WZZDNQDB');`,
+      },
+      {
+        src: "https://www.googletagmanager.com/gtag/js?id=GTM-WZZDNQDB",
+        async: true,
       },
     ],
   }),
