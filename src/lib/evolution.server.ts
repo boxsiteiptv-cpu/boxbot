@@ -43,7 +43,10 @@ async function evo<T = any>(
     data = { raw: text };
   }
   if (!res.ok) {
-    const msg = data?.message || data?.error || text || `HTTP ${res.status}`;
+    const nested = data?.response?.message;
+    const nestedMsg = Array.isArray(nested) ? nested.join(" ") : typeof nested === "string" ? nested : "";
+    const topMsg = Array.isArray(data?.message) ? data.message.join(" ") : data?.message;
+    const msg = nestedMsg || topMsg || data?.error || text || `HTTP ${res.status}`;
     throw new Error(`Evolution API: ${msg}.${SUPPORT_SUFFIX}`);
   }
   return data as T;
