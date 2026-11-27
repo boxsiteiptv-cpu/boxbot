@@ -21,3 +21,5 @@
 - [ ] Cadastrar a Lojastiko com o mesmo responsável da Boxbot — usar **Master → Nova empresa** (o cadastro inicial rejeita o e-mail existente) e escolher o plano.
 - [x] Alterar a exclusão de empresa para apagar também o login do responsável, inclusive seus acessos a outras empresas, preservando equipe, contas Master e dados das demais empresas.
 - [x] Testar a exclusão completa com empresa e contas temporárias, sem afetar Boxbot ou outros acessos.
+- [x] Conectar boxbotplataforma.com.br como domínio próprio, com www redirecionando para ele.
+- [ ] Conferir com o dono os valores do plano Prata semestral: o cadastro atual está R$ 220,00, 500 contatos e 1.600 conversas/mês, mas o pedido anterior foi R$ 230,00, 700 contatos e 700 mensagens — aguardando a decisão de qual prevalece.
