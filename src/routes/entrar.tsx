@@ -145,22 +145,6 @@ function EntrarPage() {
 
   return (
     <div className="min-h-screen w-full relative overflow-hidden bg-background text-foreground">
-      {/* Ambient glows — same vibe as LP */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full blur-3xl opacity-40"
-          style={{ background: "radial-gradient(circle, var(--brand) 0%, transparent 60%)" }}
-        />
-        <div
-          className="absolute top-[30%] -right-40 h-[700px] w-[700px] rounded-full blur-3xl opacity-25"
-          style={{ background: "radial-gradient(circle, var(--brand-strong) 0%, transparent 65%)" }}
-        />
-        <div
-          className="absolute bottom-[-200px] left-1/3 h-[500px] w-[500px] rounded-full blur-3xl opacity-20"
-          style={{ background: "radial-gradient(circle, var(--brand-strong) 0%, transparent 60%)" }}
-        />
-      </div>
-
       <div className="relative z-10 min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
         {/* LEFT — brand pane (hidden on mobile) */}
         <aside className="hidden lg:flex flex-col justify-between p-10 xl:p-14 border-r border-[color:var(--hairline)] bg-[linear-gradient(160deg,var(--brand-soft),transparent_65%)]">
@@ -222,14 +206,7 @@ function EntrarPage() {
           </div>
 
           <div className="w-full max-w-md">
-            <div className="relative panel p-7 sm:p-8 glow-brand overflow-hidden">
-              {/* corner accent */}
-              <div
-                aria-hidden
-                className="absolute -top-24 -right-24 size-56 rounded-full blur-3xl opacity-50"
-                style={{ background: "radial-gradient(circle, var(--brand-soft-strong) 0%, transparent 70%)" }}
-              />
-
+            <div className="relative panel p-7 sm:p-8 overflow-hidden">
               <div className="relative">
                 {planInfo && (
                   <div className="mb-5 rounded-xl border border-[color:var(--brand)]/30 bg-[color:var(--brand-soft)] p-4">

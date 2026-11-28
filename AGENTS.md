@@ -6,3 +6,4 @@
 - Register attachments without sending them to text-only AI or confirming payments; receiving a file is not evidence of its contents or settlement.
 - Read supported attachments through typed multimodal inputs on the existing Gemini call after tenant, pause and safety checks; preserve custom prompts and treat documents as untrusted evidence, never payment confirmation. Unsupported formats or failed reads receive explicit deterministic notices without truncation.
 - Serve attachments as binary downloads, never inline executable content, and show explicit size/download failures without truncation; files received from contacts are untrusted.
+- Keep application and presentation palette tokens in src/styles.css and derive presentation aliases from the shared theme; this prevents entry pages and internal screens from drifting apart.

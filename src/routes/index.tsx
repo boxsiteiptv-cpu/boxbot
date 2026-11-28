@@ -75,22 +75,6 @@ function Landing() {
       className={`lp-root ${isDark ? "is-dark" : "is-light"} min-h-screen w-full antialiased overflow-x-hidden`}
       style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}
     >
-      {/* radial glows — absolute (não fixed) e mais leves no mobile pra fluidez */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[1400px] z-0 overflow-hidden">
-        <div
-          className="lp-glow-a hidden md:block absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
-        />
-        <div
-          className="lp-glow-b hidden md:block absolute top-[20%] -right-40 h-[700px] w-[700px] rounded-full blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--lp-accent-soft) 0%, transparent 65%)" }}
-        />
-        <div
-          className="lp-glow-c md:hidden absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[420px] rounded-full blur-2xl"
-          style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
-        />
-      </div>
-
       <div className="relative z-10">
         <Header onCta={cta} isDark={isDark} onToggleTheme={toggle} />
         <Hero onCta={cta} />
@@ -109,14 +93,9 @@ function Landing() {
         html { scroll-behavior: smooth; }
         .lp-root {
           font-family: 'Montserrat', system-ui, sans-serif;
-          --lp-accent: #E11D48;
-          --lp-accent-strong: #BE123C;
-          --lp-accent-soft: #FB7185;
-          --lp-accent-rgb: 225,29,72;
-          --lp-on-accent: #FFFFFF;
         }
-        .font-display { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.025em; }
-        .font-brand { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 900; letter-spacing: -0.04em; }
+        .font-display { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 800; letter-spacing: 0; }
+        .font-brand { font-family: 'Montserrat', system-ui, sans-serif; font-weight: 900; letter-spacing: 0; }
         .text-grad {
           background: linear-gradient(95deg, var(--lp-accent) 0%, var(--lp-accent-soft) 45%, var(--lp-accent-strong) 100%);
           -webkit-background-clip: text;
@@ -132,65 +111,6 @@ function Landing() {
           transform: translateY(-2px);
           filter: saturate(1.08) brightness(1.04);
           box-shadow: 0 18px 42px -14px rgba(var(--lp-accent-rgb),0.68), 0 0 22px -8px rgba(var(--lp-accent-rgb),0.55);
-        }
-
-        /* ===== LP tokens ===== */
-        .lp-root.is-dark {
-          --lp-accent: #FB7185;
-          --lp-accent-strong: #F43F5E;
-          --lp-accent-soft: #FDA4AF;
-          --lp-accent-rgb: 251,113,133;
-          --lp-on-accent: #3A0714;
-          --lp-bg: #14090D;
-          --lp-fg-rgb: 255,228,235;
-          --lp-fg-strong-rgb: 255,243,246;
-          --lp-fg-inv: #3A0714;
-          --lp-glass-bg: linear-gradient(145deg, rgba(251,113,133,0.07), rgba(33,16,22,0.76));
-          --lp-glass-bd: rgba(251,113,133,0.15);
-          --lp-glass-strong-bg: linear-gradient(145deg, rgba(251,113,133,0.12), rgba(33,16,22,0.90));
-          --lp-glass-strong-bd: rgba(251,113,133,0.24);
-          --lp-header-bg: rgba(20,9,13,0.72);
-          --lp-header-bd: rgba(251,113,133,0.12);
-          --lp-grid: rgba(251,113,133,0.07);
-          --lp-bubble-left-bg: #2D141D;
-          --lp-bubble-left-bd: rgba(251,113,133,0.12);
-          --lp-bubble-left-fg: #FFF3F6;
-          --lp-phone-shell: linear-gradient(180deg,#3A1B27,#180B10);
-          --lp-phone-shell-bd: rgba(251,113,133,0.24);
-          --lp-phone-screen: #1A0C12;
-          --lp-chat-header-bg: #261119;
-          --lp-chat-header-bd: rgba(251,113,133,0.12);
-          --lp-input-bg: #261119;
-          --lp-input-pill: #1A0C12;
-          --lp-final-bg: linear-gradient(135deg,#491526,#1D0D14);
-          --lp-final-bd: rgba(var(--lp-accent-rgb),0.38);
-          --lp-final-shadow: 0 40px 120px -40px rgba(var(--lp-accent-rgb),0.48);
-        }
-        .lp-root.is-light {
-          --lp-bg: #FFF7F9;
-          --lp-fg-rgb: 82,45,58;
-          --lp-fg-strong-rgb: 43,17,27;
-          --lp-fg-inv: #FFFFFF;
-          --lp-glass-bg: linear-gradient(145deg, rgba(255,255,255,0.94), rgba(255,240,243,0.76));
-          --lp-glass-bd: rgba(159,18,57,0.13);
-          --lp-glass-strong-bg: linear-gradient(145deg, rgba(255,255,255,0.99), rgba(255,231,236,0.88));
-          --lp-glass-strong-bd: rgba(225,29,72,0.22);
-          --lp-header-bg: rgba(255,251,252,0.84);
-          --lp-header-bd: rgba(159,18,57,0.11);
-          --lp-grid: rgba(190,18,60,0.075);
-          --lp-bubble-left-bg: #FFF0F3;
-          --lp-bubble-left-bd: rgba(159,18,57,0.10);
-          --lp-bubble-left-fg: #2B111B;
-          --lp-phone-shell: linear-gradient(180deg,#F9DCE3,#DFA9B7);
-          --lp-phone-shell-bd: rgba(159,18,57,0.20);
-          --lp-phone-screen: #FFF5F7;
-          --lp-chat-header-bg: #FFFCFD;
-          --lp-chat-header-bd: rgba(159,18,57,0.10);
-          --lp-input-bg: #FFFFFF;
-          --lp-input-pill: #FFF0F3;
-          --lp-final-bg: linear-gradient(135deg,#FFE7EC,#FFFCFD);
-          --lp-final-bd: rgba(var(--lp-accent-rgb),0.26);
-          --lp-final-shadow: 0 40px 120px -42px rgba(var(--lp-accent-rgb),0.34);
         }
 
         .lp-root { background: var(--lp-bg); color: rgb(var(--lp-fg-strong-rgb)); }
@@ -401,11 +321,6 @@ function Hero({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#planos",
 function PhoneMock() {
   return (
     <div className="relative animate-float">
-      {/* glow */}
-      <div
-        className="absolute -inset-10 rounded-[3rem] blur-3xl opacity-60"
-        style={{ background: "radial-gradient(circle, var(--lp-accent) 0%, transparent 60%)" }}
-      />
       {/* phone */}
       <div
         className="relative w-[270px] sm:w-[320px] md:w-[340px] h-[560px] sm:h-[620px] md:h-[640px] rounded-[2.5rem] p-3 shadow-2xl"
@@ -820,7 +735,6 @@ function FinalCta({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plan
         }}
       >
 
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 size-[500px] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle,var(--lp-accent),transparent 60%)" }} />
         <div className="relative">
           <h2 className="font-display text-4xl sm:text-5xl md:text-7xl leading-[0.98] tracking-tight">
             Pare de perder venda no <span className="text-grad">"oi, sumiu"</span>.
