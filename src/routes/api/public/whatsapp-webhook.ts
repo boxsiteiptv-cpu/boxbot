@@ -364,7 +364,11 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           }
           if (pendingAttachments.length) {
             try {
-              if (providerChoice !== "gemini") throw new Error("A leitura de arquivos ainda não está disponível para o provedor configurado nesta empresa.");
+              // Leitura de arquivos usa Gemini (multimodal) mesmo quando a empresa escolheu outro provedor para texto.
+              if (providerChoice !== "gemini") {
+                providerChoice = "gemini";
+                modelChoice = "google/gemini-2.5-flash";
+              }
               const { loadAttachmentInputs } = await import("@/lib/attachment-input.server");
               const mediaParts = await loadAttachmentInputs(supabaseAdmin, companyId, pendingAttachments.reverse());
               messages.splice(1, 0, { role: "system", content: ATTACHMENT_SAFETY });
