@@ -5,14 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { Sparkles, Lock, Pencil, Trash2, Plus, Download } from "lucide-react";
+import { Sparkles, Wallet, Pencil, Trash2, Plus, Download } from "lucide-react";
 import { HelpTip } from "@/components/help-tip";
 import { brand } from "@/config/brand";
 import { FinKpiGrid, fmtBRL } from "@/components/financeiro/fin-kpis";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/demo/financeiro")({
-  head: () => ({ meta: [{ title: `${brand.name} — Demo Financeiro` }] }),
+  head: () => ({ meta: [
+    { title: `${brand.name} — Demonstração do Financeiro` },
+    { name: "description", content: "Conheça o controle de receitas, despesas e fluxo de caixa incluído em todos os planos Boxbot." },
+    { property: "og:title", content: `${brand.name} — Demonstração do Financeiro` },
+    { property: "og:description", content: "Explore o Financeiro da Boxbot com dados de demonstração. Incluído em todos os planos." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DemoFinanceiro,
 });
 
@@ -60,19 +67,19 @@ function DemoFinanceiro() {
   const aReceber = receitas.filter((l) => l.status === "pendente").reduce((s, l) => s + l.valor_cents, 0);
   const aPagar = despesas.filter((l) => l.status === "pendente").reduce((s, l) => s + l.valor_cents, 0);
 
-  const blocked = () => toast("Disponível nos planos Prata semestral e Ouro anual", { description: "Crie sua conta para experimentar de verdade." });
+  const blocked = () => toast("Financeiro incluído em todos os planos", { description: "Crie sua conta para gerenciar os dados da sua empresa." });
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl p-4 border bg-[color:var(--brand-soft)]/40 flex items-start gap-3 flex-wrap">
-        <Lock className="size-5 text-[color:var(--brand-text)] mt-0.5" />
+        <Wallet className="size-5 text-primary mt-0.5" />
         <div className="flex-1 min-w-0">
           <div className="font-semibold flex items-center gap-2">
             Módulo Financeiro
-            <Badge style={{ background: "var(--brand-soft)", color: "var(--brand-text)" }}>Prata & Ouro</Badge>
+            <Badge variant="secondary">Todos os planos</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>. Pode ser ativado ou desativado pela empresa quando quiser — para quem já usa outro sistema financeiro, basta deixar desativado.
+            Incluído em todos os planos. Pode ser ativado ou desativado pela empresa quando quiser — para quem já usa outro sistema financeiro, basta deixar desativado.
           </p>
         </div>
       </div>

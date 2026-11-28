@@ -30,7 +30,6 @@ function planAllowsFin(planSlug: string) {
 
 async function assertCanWrite(supabase: any, userId: string) {
   const ctx = await getCompanyAndPlan(supabase, userId);
-  if (!planAllowsFin(ctx.planSlug)) throw new Error("Plano não permite módulo financeiro");
   if (!ctx.company?.financeiro_ativo) throw new Error("Módulo financeiro desativado");
   return ctx;
 }
@@ -45,9 +44,6 @@ export const enableFinanceiro = createServerFn({ method: "POST" })
   }))
   .handler(async ({ context, data }) => {
     const ctx = await getCompanyAndPlan(context.supabase, context.userId);
-    if (data.enable && !planAllowsFin(ctx.planSlug)) {
-      throw new Error("Disponível nos planos Prata semestral e Ouro anual");
-    }
     if (!["owner", "admin"].includes(ctx.role)) throw new Error("Apenas dono ou admin");
     const { error } = await context.supabase.rpc("fin_enable_for_company", {
       _company_id: ctx.companyId,

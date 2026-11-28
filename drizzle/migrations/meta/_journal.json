@@ -113,6 +113,13 @@
       "when": 1795319573707,
       "tag": "0015_add_whatsapp_pdf_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795829374245,
+      "tag": "0016_financial_module_all_plans",
+      "breakpoints": true
     }
   ]
 }

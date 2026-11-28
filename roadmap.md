@@ -1,5 +1,10 @@
 # Tarefas
 
+- [x] Liberar Financeiro em todos os planos, preservando ativação individual e isolamento entre empresas; regra no banco conferida e 20 testes passaram.
+- [x] Destacar na página inicial e nos planos que o Financeiro está incluído em todos os planos; conferido em computador e celular.
+- [x] Solicitar publicação das alterações no domínio oficial após as verificações.
+- [ ] Conferir ativação e lançamentos com administrador de empresa — a sessão disponível é Master sem vínculo de empresa; depende de teste do administrador.
+
 - [x] Liberar escolha de GPT e Anthropic (Claude) em todos os planos, preservando créditos e demais regras; 19 testes passaram.
 - [ ] Validar resposta real de GPT/Claude — depende de selecionar o provedor, configurar a chave própria e enviar uma mensagem após publicação.
 

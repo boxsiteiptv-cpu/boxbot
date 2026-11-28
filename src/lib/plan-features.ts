@@ -22,7 +22,7 @@ export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
     apiWebhooks: false,
     relatoriosAvancados: false,
     suportePrioritario: false,
-    financeiro: false,
+    financeiro: true,
   },
   prata: {
     providersIA: ["gemini", "openai", "anthropic"],

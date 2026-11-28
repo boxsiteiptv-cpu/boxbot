@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Loader2, Save, CreditCard, Sparkles, AlertTriangle, Download, Shield, Wallet, Lock, ExternalLink } from "lucide-react";
+import { Loader2, Save, CreditCard, Sparkles, AlertTriangle, Download, Shield, Wallet, ExternalLink } from "lucide-react";
 import { brand } from "@/config/brand";
 import { trialDaysLeft } from "@/lib/tenant";
 import { planCheckoutUrl } from "@/lib/plan-checkout";
@@ -18,7 +18,6 @@ import { planIntervalLabel } from "@/lib/plan-interval";
 import { HorariosTab } from "@/components/config/horarios-tab";
 import { listAuditLog, exportLgpd } from "@/lib/security.functions";
 import { finStatus, enableFinanceiro } from "@/lib/financeiro.functions";
-import { planLabel } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/app/configuracoes")({
   head: () => ({
@@ -347,22 +346,6 @@ function FinanceiroTab() {
 
   if (!st) return <div className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Carregando…</div>;
 
-  if (!st.planoPermite) {
-    return (
-      <Card className="p-6 max-w-2xl space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="size-10 rounded-xl bg-muted grid place-items-center"><Lock className="size-5" /></div>
-          <div>
-            <h2 className="font-semibold">Módulo Financeiro</h2>
-            <p className="text-sm text-muted-foreground">Disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>. Seu plano atual é <Badge variant="secondary">{planLabel(st.planSlug)}</Badge>.</p>
-          </div>
-        </div>
-        <p className="text-sm">Inclui contas a pagar/receber, fluxo de caixa, categorias e geração automática de receita quando o lead vai para Ganho no CRM.</p>
-        <Button asChild><Link to="/app/checkout">Fazer upgrade</Link></Button>
-      </Card>
-    );
-  }
-
   return (
     <Card className="p-6 max-w-2xl space-y-4">
       <div className="flex items-start gap-3">
@@ -375,7 +358,7 @@ function FinanceiroTab() {
             <Badge variant={st.ativo ? "default" : "secondary"}>{st.ativo ? "Ativado" : "Desativado"}</Badge>
           </h2>
           <p className="text-sm text-muted-foreground">
-            Se você já usa outro sistema financeiro, deixe desativado — o menu somem e nada interfere no atendimento.
+            Incluído em todos os planos. Se você já usa outro sistema financeiro, pode manter desativado sem interferir no atendimento.
           </p>
         </div>
         <Button variant={st.ativo ? "outline" : "default"} onClick={() => setEnabled(!st.ativo)} disabled={saving}>

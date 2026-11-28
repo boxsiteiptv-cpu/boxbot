@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Card } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { Loader2, Plus, Pencil, Trash2, Check, Undo2, Wallet, Sparkles, Lock, Download } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Check, Undo2, Wallet, Sparkles, Download } from "lucide-react";
 import { toast } from "sonner";
 import { HelpTip } from "@/components/help-tip";
 import { brand } from "@/config/brand";
@@ -18,10 +18,16 @@ import {
 } from "@/lib/financeiro.functions";
 import { LancamentoDrawer, type LancamentoForm } from "@/components/financeiro/lancamento-drawer";
 import { FinKpiGrid, fmtBRL } from "@/components/financeiro/fin-kpis";
-import { planLabel } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/app/financeiro")({
-  head: () => ({ meta: [{ title: `${brand.name} — Financeiro` }] }),
+  head: () => ({ meta: [
+    { title: `${brand.name} — Financeiro` },
+    { name: "description", content: "Gerencie receitas, despesas e fluxo de caixa da sua empresa. Financeiro incluído em todos os planos Boxbot." },
+    { property: "og:title", content: `${brand.name} — Financeiro` },
+    { property: "og:description", content: "Contas a pagar e receber e fluxo de caixa em todos os planos Boxbot." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   beforeLoad: ({ context }: any) => {
     if (context?.membership?.role === "atendente") throw redirect({ to: "/app/dashboard" });
   },
@@ -34,8 +40,9 @@ function FinanceiroPage() {
   const [loading, setLoading] = useState(true);
 
   async function load() {
+    setLoading(true);
     try { setStatus(await fetchStatus()); }
-    catch { setStatus({ ativo: false, planoPermite: false, diasVencimento: 7, planSlug: "bronze" }); }
+    catch { setStatus(null); }
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
@@ -44,8 +51,11 @@ function FinanceiroPage() {
     return <div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
   }
 
-  if (!status?.planoPermite) {
-    return <PlanGate planSlug={status?.planSlug} />;
+  if (!status) {
+    return <div className="py-10 space-y-4 text-center">
+      <p className="text-muted-foreground">Não foi possível carregar o Financeiro.</p>
+      <Button variant="outline" onClick={load}>Tentar novamente</Button>
+    </div>;
   }
 
   if (!status.ativo) {
@@ -53,30 +63,6 @@ function FinanceiroPage() {
   }
 
   return <FinanceiroContent diasVenc={status.diasVencimento} />;
-}
-
-function PlanGate({ planSlug }: { planSlug?: string }) {
-  return (
-    <div className="max-w-2xl mx-auto py-10">
-      <Card className="p-8 text-center space-y-4">
-        <div className="size-14 rounded-2xl bg-[color:var(--brand-soft)] grid place-items-center mx-auto">
-          <Lock className="size-6 text-[color:var(--brand-text)]" />
-        </div>
-        <h1 className="text-2xl font-bold">Módulo Financeiro</h1>
-        <p className="text-muted-foreground">
-          O controle financeiro está disponível nos planos <b>Prata semestral</b> e <b>Ouro anual</b>.<br />
-          Seu plano atual é <Badge variant="secondary">{planLabel(planSlug)}</Badge>.
-        </p>
-        <ul className="text-sm text-left max-w-md mx-auto space-y-1.5 text-muted-foreground">
-          <li>✓ Contas a pagar e a receber</li>
-          <li>✓ Receita gerada automaticamente quando o CRM marca "Ganho"</li>
-          <li>✓ Fluxo de caixa, KPIs e categorias</li>
-          <li>✓ Lançamentos manuais com PIX/boleto/cartão</li>
-        </ul>
-        <Button asChild size="lg"><Link to="/app/checkout">Fazer upgrade</Link></Button>
-      </Card>
-    </div>
-  );
 }
 
 function EnableGate({ onEnabled }: { onEnabled: () => void }) {

@@ -3,8 +3,8 @@ import { describe, expect, it } from "bun:test";
 import { allowsFinanceiro, allowsProvider, featuresFor, PLAN_LABEL, planLabel } from "./plan-features";
 
 describe("disponibilidade do módulo financeiro", () => {
-  it("bloqueia o financeiro no plano Mensal/Bronze", () => {
-    expect(allowsFinanceiro("bronze")).toBe(false);
+  it("libera o financeiro no plano Mensal/Bronze", () => {
+    expect(allowsFinanceiro("bronze")).toBe(true);
   });
 
   it("libera o financeiro no plano Prata semestral", () => {
@@ -13,6 +13,12 @@ describe("disponibilidade do módulo financeiro", () => {
 
   it("libera o financeiro no plano Ouro anual", () => {
     expect(allowsFinanceiro("ouro")).toBe(true);
+  });
+
+  it("libera o financeiro sem assinatura ou com um identificador legado", () => {
+    for (const slug of [null, undefined, "", "mensal", "semestral", "anual", "outro"]) {
+      expect(allowsFinanceiro(slug)).toBe(true);
+    }
   });
 
   it("usa somente os nomes Mensal, Prata semestral e Ouro anual", () => {

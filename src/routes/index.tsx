@@ -21,6 +21,7 @@ import {
   Sparkles,
   Sun,
   Moon,
+  Wallet,
 } from "lucide-react";
 
 
@@ -514,6 +515,7 @@ function Features() {
     { t: "CRM kanban automático", d: "A IA classifica e move: Conversas, Negociando, Ganho, Perda. Sem digitar.", icon: <KanbanSquare className="size-5" /> },
     { t: "Multi-atendente", d: "Convide seu time. Cada um vê o que importa, com papéis e permissões.", icon: <Users className="size-5" /> },
     { t: "Pausa com retorno automático", d: "Quando um humano assume, a IA para na hora e volta sozinha após o tempo escolhido.", icon: <PauseCircle className="size-5" /> },
+    { t: "Financeiro em todos os planos", d: "Contas a pagar e receber, receitas, despesas e fluxo de caixa. Mais controle para o seu negócio, sem precisar de upgrade.", icon: <Wallet className="size-5" /> },
     { t: "Relatórios que mostram o dinheiro", d: "Tempo de resposta, conversão, taxa de ganho. Decisão em segundos.", icon: <LineChart className="size-5" /> },
   ];
   return (
@@ -578,6 +580,13 @@ function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plano
       <div className="mx-auto max-w-6xl">
         <SectionTitle eyebrow="Planos" title={<>Quanto mais <span className="text-grad">cresce</span>, mais <span className="text-grad">economiza</span>.</>} />
         <p className="text-center text-white/55 max-w-2xl mx-auto mt-4 text-[15px]">Os dias de teste variam conforme o plano escolhido. Comece sem cadastrar cartão.</p>
+        <div className="mt-8 border-y border-border py-6 flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
+          <Wallet className="size-8 text-primary shrink-0" />
+          <div>
+            <h3 className="text-lg font-semibold text-foreground">Financeiro incluído em todos os planos</h3>
+            <p className="text-sm text-muted-foreground mt-1">Contas a pagar e receber e fluxo de caixa, sem custo adicional na assinatura.</p>
+          </div>
+        </div>
         {loading ? (
           <p className="mt-12 text-center text-sm text-white/55">Carregando planos…</p>
         ) : plans.length === 0 ? (
@@ -610,6 +619,9 @@ function Pricing({ onCta }: { onCta: (p: "/entrar" | "/demo/dashboard" | "#plano
                   </div>
                   <p className="text-sm text-white/60 mt-2 min-h-[40px]">{pl.descricao}</p>
                   <ul className="mt-6 space-y-2.5 text-sm flex-1">
+                    <li className="flex items-center gap-2.5 font-semibold text-primary">
+                      <Wallet className="size-4 shrink-0" /> Financeiro incluído
+                    </li>
                     {features.map((x) => (
                       <li key={x} className="flex gap-2.5">
                         <span className="mt-0.5 size-4 rounded-full grid place-items-center shrink-0" style={{ background: "rgba(var(--lp-accent-rgb),0.2)" }}>
