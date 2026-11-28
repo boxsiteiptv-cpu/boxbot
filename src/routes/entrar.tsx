@@ -160,6 +160,7 @@ function EntrarPage() {
               <img src={logoAsset.url} alt={brand.name} className="h-16 w-auto shrink-0" />
               <div>
                 <div className="font-display font-extrabold tracking-tight text-2xl leading-none">{brand.name}</div>
+                <div className="font-display font-bold uppercase tracking-[0.24em] text-[10px] text-brand-label mt-1.5">Plataforma</div>
                 <div className="text-[12px] text-muted-foreground mt-1.5">{brand.tagline}</div>
               </div>
             </div>
@@ -201,7 +202,10 @@ function EntrarPage() {
             </Link>
             <div className="flex items-center gap-2">
               <img src={logoAsset.url} alt={brand.name} className="h-9 w-auto" />
-              <span className="font-display font-extrabold tracking-tight text-[17px]">{brand.name}</span>
+              <span className="flex flex-col leading-none">
+                <span className="font-display font-extrabold tracking-tight text-[17px]">{brand.name}</span>
+                <span className="font-display font-bold uppercase tracking-[0.22em] text-[8.5px] text-brand-label mt-0.5">Plataforma</span>
+              </span>
             </div>
           </div>
 

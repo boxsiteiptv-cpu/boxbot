@@ -231,7 +231,10 @@ function Header({
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8 h-[4.5rem] md:h-20 flex items-center justify-between gap-3">
         <a href="/" className="flex items-center gap-2.5">
           <span className="rounded-xl bg-card p-1"><img src={logoAsset.url} alt={brand.name} className="h-10 md:h-11 w-auto" /></span>
-          <span className="font-display font-extrabold tracking-tight text-[18px] md:text-[20px] text-white">{brand.name}</span>
+          <span className="flex flex-col leading-none">
+            <span className="font-display font-extrabold tracking-tight text-[18px] md:text-[20px] text-white">{brand.name}</span>
+            <span className="font-display font-bold uppercase tracking-[0.24em] text-[9px] md:text-[10px] text-brand-label mt-1">Plataforma</span>
+          </span>
         </a>
         <nav className="hidden md:flex items-center gap-8 text-[15px] font-semibold text-white/70">
           <a href="#como" className="hover:text-white transition">Como funciona</a>
@@ -781,7 +784,10 @@ function Footer() {
           <div>
             <div className="flex items-center gap-3">
               <span className="rounded-xl bg-card p-1"><img src={logoAsset.url} alt={brand.name} className="h-10 w-auto" /></span>
-              <span className="font-display font-extrabold tracking-tight text-[18px] text-white">{brand.name}</span>
+              <span className="flex flex-col leading-none">
+                <span className="font-display font-extrabold tracking-tight text-[18px] text-white">{brand.name}</span>
+                <span className="font-display font-bold uppercase tracking-[0.24em] text-[9px] text-brand-label mt-1">Plataforma</span>
+              </span>
             </div>
             <p className="mt-4 text-sm text-white/55 leading-relaxed max-w-xs">
               IA que atende seu WhatsApp 24h, qualifica e organiza o CRM sozinha. Você só fecha.

@@ -107,6 +107,7 @@ export function AppShell({
           <img src={logoAsset.url} alt={brand.name} className="size-8 object-contain shrink-0" />
           <div className="min-w-0">
             <div className="font-display font-bold tracking-tight text-[14.5px] leading-none truncate">{brand.name}</div>
+            <div className="font-display font-bold uppercase tracking-[0.2em] text-[8px] text-brand-label leading-none mt-0.5">Plataforma</div>
             <div className="text-[10.5px] text-muted-foreground truncate mt-0.5 flex items-center gap-1">
               {company?.logo_url && <img src={company.logo_url} alt="" className="size-3.5 rounded-sm object-cover" />}
               <span className="truncate">{company?.nome || "Sua empresa"}</span>
@@ -169,6 +170,7 @@ function Sidebar({
         <img src={logoAsset.url} alt={brand.name} className="size-10 object-contain shrink-0" />
         <div className="min-w-0">
           <div className="font-display font-extrabold tracking-tight truncate text-[16px]">{brand.name}</div>
+          <div className="font-display font-bold uppercase tracking-[0.22em] text-[8.5px] text-brand-label leading-none mt-0.5">Plataforma</div>
           <div className="text-[11.5px] text-muted-foreground truncate -mt-0.5 flex items-center gap-1.5">
             {company?.logo_url && <img src={company.logo_url} alt="" className="size-4 rounded-sm object-cover" />}
             <span className="truncate">{company?.nome || "Sua empresa"}</span>
