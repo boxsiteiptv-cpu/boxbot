@@ -16,7 +16,7 @@ export type PlanFeatures = {
 
 export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
   bronze: {
-    providersIA: ["gemini"],
+    providersIA: ["gemini", "openai", "anthropic"],
     googleCalendar: false,
     automacoes: false,
     apiWebhooks: false,

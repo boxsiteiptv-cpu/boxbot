@@ -1,5 +1,8 @@
 # Tarefas
 
+- [x] Liberar escolha de GPT e Anthropic (Claude) em todos os planos, preservando créditos e demais regras; 19 testes passaram.
+- [ ] Validar resposta real de GPT/Claude — depende de selecionar o provedor, configurar a chave própria e enviar uma mensagem após publicação.
+
 - [x] Corrigir o silêncio após arquivos com leitura dos formatos suportados e aviso de falha, preservando pausas e sem confirmar pagamento.
 - [ ] Validar confirmação de arquivo no WhatsApp real — depende de publicação e envio pelo celular.
 - [x] Incluir leitura e conferência do conteúdo de documentos recebidos pelo agente, sem confirmar recebimento financeiro e com aviso para formatos não suportados; PDF fictício lido no modelo atual e 31 testes passaram.

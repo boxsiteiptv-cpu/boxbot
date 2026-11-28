@@ -316,15 +316,15 @@ export const testAiReply = createServerFn({ method: "POST" })
       produtos,
     });
 
-    // Enforcement: provider precisa estar liberado no plano (Starter = Gemini)
+    // Todos os planos permitem os provedores suportados.
     const { getCompanyPlan } = await import("./plan-limits.server");
-    const { allowsProvider, PLAN_LABEL } = await import("./plan-features");
+    const { allowsProvider } = await import("./plan-features");
     const plan = await getCompanyPlan(companyId);
     let provider = ((cfg as any)?.ai_provider || "gemini") as string;
     let model = ((cfg as any)?.ai_model || "google/gemini-2.5-flash") as string;
     if (!allowsProvider(plan.slug, provider)) {
       throw new Error(
-        `O provedor ${provider.toUpperCase()} não está incluso no plano ${PLAN_LABEL[plan.slug]}. Faça upgrade para Prata semestral ou Ouro anual para usar GPT/Claude.`,
+        `O provedor ${provider.toUpperCase()} não é suportado. Selecione Gemini, OpenAI ou Anthropic.`,
       );
     }
 

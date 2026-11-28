@@ -127,8 +127,6 @@ function AgentePage() {
   const gStart = useServerFn(startGoogleOAuth);
   const gDisc = useServerFn(disconnectGoogle);
   const plan = usePlanFeatures();
-  const allowOpenAI = plan.features.providersIA.includes("openai");
-  const allowAnthropic = plan.features.providersIA.includes("anthropic");
   const allowGoogleCal = plan.features.googleCalendar;
   const [cfg, setCfg] = useState<any>(DEFAULTS);
   const [produtos, setProdutos] = useState<Produto[]>([]);
@@ -243,18 +241,16 @@ function AgentePage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="gemini">Google Gemini — incluso, sem custo extra</SelectItem>
-                      <SelectItem value="openai" disabled={!allowOpenAI}>
-                        OpenAI (GPT) — sua chave{!allowOpenAI ? " · Prata/Ouro" : ""}
+                      <SelectItem value="openai">
+                        OpenAI (GPT) — sua chave
                       </SelectItem>
-                      <SelectItem value="anthropic" disabled={!allowAnthropic}>
-                        Anthropic (Claude) — sua chave{!allowAnthropic ? " · Prata/Ouro" : ""}
+                      <SelectItem value="anthropic">
+                        Anthropic (Claude) — sua chave
                       </SelectItem>
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Gemini é o padrão e já vem incluso. {(!allowOpenAI || !allowAnthropic) && (
-                      <>GPT e Claude exigem o plano Prata semestral ou Ouro anual. <Link to="/app/checkout" className="underline">Fazer upgrade</Link>.</>
-                    )}
+                    Gemini é o padrão e já vem incluso. GPT e Claude usam sua própria chave, com cobrança pelo respectivo provedor.
                   </p>
                 </div>
 
