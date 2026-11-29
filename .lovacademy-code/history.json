@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-29T01:37:04.510Z",
+  "messages": [
+    {
+      "role": "user",
+      "text": "preciso fazer um teste na plataforma usando outra api para o watsapp",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Para testar outra API do WhatsApp, preciso saber qual serviço você quer usar (por exemplo, Evolution API ou Meta WhatsApp Cloud API). O projeto já tem integração com Evolution API; diga qual alternativa deseja testar e posso preparar a alteração.\n\nNenhuma alteração foi publicada no GitHub."
+    }
+  ]
+}
