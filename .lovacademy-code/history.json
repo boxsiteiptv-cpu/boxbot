@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T15:13:34.586Z",
+  "updated_at": "2026-11-29T15:14:06.119Z",
   "messages": [
     {
       "role": "user",
@@ -154,6 +154,15 @@
     {
       "role": "assistant",
       "text": "O modo de leitura só permite consultar os arquivos; não consigo autorizar acesso completo por aqui. Não alterei nenhum arquivo.\n\nNenhuma alteração foi publicada no GitHub."
+    },
+    {
+      "role": "user",
+      "text": "como consigo copiar ?",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Para copiar o site, peça a alteração explicitamente, por exemplo: **“Crie uma cópia completa de https://boxiptv.agentceres.app/ no meu projeto.”** A extensão poderá buscar os arquivos do GitHub e preparar as mudanças para validação e publicação.\n\nEu não consigo mudar as permissões desta conversa."
     }
   ]
 }
