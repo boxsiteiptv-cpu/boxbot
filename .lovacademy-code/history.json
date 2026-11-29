@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T01:43:44.520Z",
+  "updated_at": "2026-11-29T01:44:55.226Z",
   "messages": [
     {
       "role": "user",
@@ -19,6 +19,15 @@
     {
       "role": "assistant",
       "text": "A Uazapi pode ser usada como alternativa à Evolution API. Como a solicitação atual é só uma resposta, não alterei arquivos nem publiquei nada. Quando quiser que eu prepare a integração, peça a alteração e, se já souber, informe se usará uma instância Uazapi própria ou hospedada por eles."
+    },
+    {
+      "role": "user",
+      "text": "abra para que possa testar",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "O pedido “abra para que possa testar” não identifica qual recurso, acesso ou ambiente devo liberar. Não consigo determinar a alteração necessária a partir dos arquivos enviados.\n\nNenhuma alteração foi publicada no GitHub."
     }
   ]
 }
