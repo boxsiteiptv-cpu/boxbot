@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T01:49:03.605Z",
+  "updated_at": "2026-11-29T01:49:57.864Z",
   "messages": [
     {
       "role": "user",
@@ -73,6 +73,15 @@
     {
       "role": "assistant",
       "text": "Entendi: você quer testar a Uazapi no lugar da API atual do WhatsApp. Para preparar a alteração, preciso da URL da instância e do admin token; não os envie aqui. O campo seguro deve ser criado na plataforma para você inserir esses dados."
+    },
+    {
+      "role": "user",
+      "text": "abra o campo seguro aqui",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Não consigo abrir ou criar um campo seguro por esta conversa. Para proteger o admin token, não o envie aqui. Peça a alteração da plataforma para incluir campos de URL e token em uma área segura de configurações da Uazapi."
     }
   ]
 }
