@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T01:46:06.574Z",
+  "updated_at": "2026-11-29T01:47:22.203Z",
   "messages": [
     {
       "role": "user",
@@ -46,6 +46,15 @@
     {
       "role": "assistant",
       "text": "Entendi: será somente para teste. Para incluir a configuração da Uazapi, peça explicitamente a alteração na plataforma. Não envie o admin token aqui; ele deve ser informado em um campo seguro da própria plataforma."
+    },
+    {
+      "role": "user",
+      "text": "abra um campo seguro para inserir os dados e alterar",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Não identifiquei qual dado ou configuração você quer editar. A tela de Integrações já tem campos para webhooks, tokens e links UTM; diga qual deles deve receber um campo seguro e o que precisa ser alterado.\n\nNenhuma alteração foi publicada no GitHub."
     }
   ]
 }
