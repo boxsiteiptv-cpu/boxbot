@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T01:47:22.203Z",
+  "updated_at": "2026-11-29T01:48:21.457Z",
   "messages": [
     {
       "role": "user",
@@ -55,6 +55,15 @@
     {
       "role": "assistant",
       "text": "Não identifiquei qual dado ou configuração você quer editar. A tela de Integrações já tem campos para webhooks, tokens e links UTM; diga qual deles deve receber um campo seguro e o que precisa ser alterado.\n\nNenhuma alteração foi publicada no GitHub."
+    },
+    {
+      "role": "user",
+      "text": "preciso trocar a api",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Qual API você precisa trocar e por qual? O código recebido inclui a Evolution API do WhatsApp, mas não especifica a substituição desejada.\n\nNenhuma alteração foi publicada no GitHub."
     }
   ]
 }
