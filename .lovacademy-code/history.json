@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T01:48:21.457Z",
+  "updated_at": "2026-11-29T01:49:03.605Z",
   "messages": [
     {
       "role": "user",
@@ -64,6 +64,15 @@
     {
       "role": "assistant",
       "text": "Qual API você precisa trocar e por qual? O código recebido inclui a Evolution API do WhatsApp, mas não especifica a substituição desejada.\n\nNenhuma alteração foi publicada no GitHub."
+    },
+    {
+      "role": "user",
+      "text": "vou fazer um teste com a uzapi",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Entendi: você quer testar a Uazapi no lugar da API atual do WhatsApp. Para preparar a alteração, preciso da URL da instância e do admin token; não os envie aqui. O campo seguro deve ser criado na plataforma para você inserir esses dados."
     }
   ]
 }
