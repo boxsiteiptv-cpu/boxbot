@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:48:15.166Z",
+  "updated_at": "2026-12-01T12:48:33.395Z",
   "messages": [
     {
       "role": "user",
@@ -259,6 +259,15 @@
     {
       "role": "assistant",
       "text": "Sim. A plataforma pode integrar o WhatsApp para centralizar conversas, organizar contatos no CRM Kanban e usar respostas rápidas e agente de IA no atendimento.\n\nVocê prefere conectar pela **API oficial do WhatsApp Business (Meta)** ou por uma integração via QR Code?"
+    },
+    {
+      "role": "user",
+      "text": "agente configuro na plataforma",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Perfeito. Então o agente de IA será configurado dentro da própria plataforma, e o WhatsApp será o canal de atendimento integrado. Assim, você poderá definir as instruções e o comportamento do agente no menu **Agente IA**, sem precisar configurá-lo em outro serviço."
     }
   ]
 }
