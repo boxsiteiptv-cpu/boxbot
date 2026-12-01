@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:55:06.170Z",
+  "updated_at": "2026-12-01T12:56:56.786Z",
   "messages": [
     {
       "role": "user",
@@ -340,6 +340,15 @@
     {
       "role": "assistant",
       "text": "Vamos começar pela **estrutura técnica do MVP**, seguindo o fluxo de uma mensagem:\n\n1. A Evolution API envia a mensagem para um webhook da aplicação.\n2. A aplicação valida o evento e coloca a mensagem numa fila do Redis.\n3. Um processo consome a fila e registra no PostgreSQL o contato, a conversa e a mensagem.\n4. O agente gera uma resposta, que a aplicação envia pela Evolution API.\n5. A resposta enviada também é registrada no histórico.\n\nPara organizar os dados, eu começaria com estas tabelas:\n\n- **contacts:** telefone e nome do contato.\n- **conversations:** contato, status e datas de início e última atividade.\n- **messages:** conversa, conteúdo, direção (entrada ou saída), horário e identificador da mensagem na Evolution API.\n- **agent_settings:** instruções e configurações do agente.\n\nO próximo passo é detalhar os campos e as relações dessas tabelas."
+    },
+    {
+      "role": "user",
+      "text": "o cliente vai usar um qr dentro da plataforma para conectar com evolution",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Perfeito. Então o cliente conectará o WhatsApp pela própria plataforma: ela cria uma instância na Evolution API, mostra o QR Code e acompanha o status até a conexão ser confirmada.\n\nO fluxo do MVP fica assim:\n\n1. O cliente clica em **Conectar WhatsApp**.\n2. O backend cria uma instância exclusiva para ele na Evolution API.\n3. A plataforma busca e exibe o QR Code.\n4. O cliente escaneia o código pelo WhatsApp.\n5. A plataforma atualiza o status para **Conectado** e passa a receber mensagens por webhook.\n\nCada cliente deve ter sua própria instância, e as credenciais da Evolution API devem ficar no backend. Também precisamos prever estados como QR expirado, conexão perdida e necessidade de reconectar.\n\nCom isso, o próximo passo é definir os dados que o PostgreSQL precisa guardar para cada conexão e como o backend controla o QR e o status."
     }
   ]
 }
