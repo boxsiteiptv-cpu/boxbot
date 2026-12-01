@@ -1,16 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T23:50:02.638Z",
+  "updated_at": "2026-12-01T23:50:52.576Z",
   "messages": [
-    {
-      "role": "user",
-      "text": "preciso fazer um teste na plataforma usando outra api para o watsapp",
-      "attachments": []
-    },
-    {
-      "role": "assistant",
-      "text": "Para testar outra API do WhatsApp, preciso saber qual serviço você quer usar (por exemplo, Evolution API ou Meta WhatsApp Cloud API). O projeto já tem integração com Evolution API; diga qual alternativa deseja testar e posso preparar a alteração.\n\nNenhuma alteração foi publicada no GitHub."
-    },
     {
       "role": "user",
       "text": "vou usar a uazapi",
@@ -421,6 +412,15 @@
     {
       "role": "assistant",
       "text": "Consigo ajudar a arrumar. Para descobrir por que o distribuidor não encaminha os casos ao agente de renovação, preciso analisar como os agentes são configurados e chamados no projeto. O histórico não trouxe esses arquivos; diga qual fluxo ou tela controla os agentes, e eu verifico o código disponível no GitHub."
+    },
+    {
+      "role": "user",
+      "text": "é a tela de ia",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Entendi: o problema está na tela de IA, onde você configurou os agentes distribuidor e renovação. Para descobrir por que o distribuidor não encaminha as solicitações, é preciso verificar como essa tela salva os agentes e qual fluxo os conecta no backend.\n\nNão tenho o código do GitHub disponível nesta conversa. A extensão pode buscar a tela de IA e o handler ou serviço que chama os agentes; com esses trechos, consigo analisar o fluxo e indicar o que corrigir."
     }
   ]
 }
