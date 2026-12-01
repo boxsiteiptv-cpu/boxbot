@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:56:56.786Z",
+  "updated_at": "2026-12-01T12:58:02.657Z",
   "messages": [
     {
       "role": "user",
@@ -349,6 +349,15 @@
     {
       "role": "assistant",
       "text": "Perfeito. Então o cliente conectará o WhatsApp pela própria plataforma: ela cria uma instância na Evolution API, mostra o QR Code e acompanha o status até a conexão ser confirmada.\n\nO fluxo do MVP fica assim:\n\n1. O cliente clica em **Conectar WhatsApp**.\n2. O backend cria uma instância exclusiva para ele na Evolution API.\n3. A plataforma busca e exibe o QR Code.\n4. O cliente escaneia o código pelo WhatsApp.\n5. A plataforma atualiza o status para **Conectado** e passa a receber mensagens por webhook.\n\nCada cliente deve ter sua própria instância, e as credenciais da Evolution API devem ficar no backend. Também precisamos prever estados como QR expirado, conexão perdida e necessidade de reconectar.\n\nCom isso, o próximo passo é definir os dados que o PostgreSQL precisa guardar para cada conexão e como o backend controla o QR e o status."
+    },
+    {
+      "role": "user",
+      "text": "ok",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Para cada conexão, o PostgreSQL pode guardar:\n\n- **Instância:** cliente, identificador da instância na Evolution API e status (`pendente`, `conectada`, `desconectada` ou `erro`).\n- **Sessão:** número conectado e datas da última conexão e atualização.\n- **Configuração:** endereço da Evolution API e referência segura à chave da instância. A chave deve ficar protegida no backend, não exposta ao navegador.\n- **Webhook:** endereço configurado e estado da configuração.\n\nO QR Code deve ser buscado pelo backend e exibido temporariamente na plataforma. Se expirar, o backend solicita outro; ao confirmar a conexão, atualiza o status e para de exibir o QR.\n\nAssim, o próximo componente é uma tela com o botão **Conectar WhatsApp**, o QR temporário e o estado da conexão."
     }
   ]
 }
