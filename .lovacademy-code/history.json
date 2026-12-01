@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:46:28.615Z",
+  "updated_at": "2026-12-01T12:47:15.250Z",
   "messages": [
     {
       "role": "user",
@@ -241,6 +241,15 @@
     {
       "role": "assistant",
       "text": "Bom dia! Não sei qual tela ou configuração da LovAcademy Code mostra essa autorização, então não quero inventar um passo a passo. Se a mensagem apareceu ao tentar enviar uma imagem, tente descrever o que aparece nela ou cole o texto relevante aqui. Para ver como habilitar o envio de imagens, confira as configurações ou a documentação do aplicativo."
+    },
+    {
+      "role": "user",
+      "text": "Atendimento\nDashboard\nConversas\nRespostas rápidas\nCRM Kanban\nCampanhas\nAgente IA\nIA\nGestão\nContatos\nFinanceiro\nRelatórios\nConexão\nEquipe\nIntegrações\nConfigurações",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Entendi — essa lista descreve a estrutura da plataforma que você quer: atendimento com conversas e respostas rápidas, CRM em Kanban, campanhas e agente de IA, além de contatos, financeiro, relatórios, conexões, equipe, integrações e configurações.\n\nDá para desenvolver algo nessa linha para instalar na sua VPS. Para eu definir o escopo, me diga quais canais de atendimento precisa integrar (por exemplo, WhatsApp ou Instagram) e o que o agente de IA deve fazer."
     }
   ]
 }
