@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:58:02.657Z",
+  "updated_at": "2026-12-01T12:59:11.824Z",
   "messages": [
     {
       "role": "user",
@@ -358,6 +358,15 @@
     {
       "role": "assistant",
       "text": "Para cada conexão, o PostgreSQL pode guardar:\n\n- **Instância:** cliente, identificador da instância na Evolution API e status (`pendente`, `conectada`, `desconectada` ou `erro`).\n- **Sessão:** número conectado e datas da última conexão e atualização.\n- **Configuração:** endereço da Evolution API e referência segura à chave da instância. A chave deve ficar protegida no backend, não exposta ao navegador.\n- **Webhook:** endereço configurado e estado da configuração.\n\nO QR Code deve ser buscado pelo backend e exibido temporariamente na plataforma. Se expirar, o backend solicita outro; ao confirmar a conexão, atualiza o status e para de exibir o QR.\n\nAssim, o próximo componente é uma tela com o botão **Conectar WhatsApp**, o QR temporário e o estado da conexão."
+    },
+    {
+      "role": "user",
+      "text": "ok",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Certo. Então o próximo passo é planejar essa tela: botão **Conectar WhatsApp**, QR Code temporário, status da conexão e opções para reconectar ou desconectar. Depois, definimos os endpoints do backend que alimentam esses estados."
     }
   ]
 }
