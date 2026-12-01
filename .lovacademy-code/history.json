@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:52:15.282Z",
+  "updated_at": "2026-12-01T12:53:15.380Z",
   "messages": [
     {
       "role": "user",
@@ -313,6 +313,15 @@
     {
       "role": "assistant",
       "text": "Sugiro começar definindo o **fluxo básico do atendimento** antes de implementar a integração. Assim, fica claro o que precisa ser salvo no PostgreSQL, o que passa pelo Redis e como o agente deve agir.\n\nUm bom primeiro MVP seria:\n\n1. Conectar uma instância da Evolution API e receber mensagens do WhatsApp.\n2. Criar ou atualizar o contato e a conversa no PostgreSQL.\n3. Mostrar as conversas em uma tela de atendimento.\n4. Permitir configurar o agente na plataforma e encaminhar mensagens para ele.\n5. Enviar a resposta de volta pelo WhatsApp e registrar o histórico.\n\nDepois, acrescentamos recursos como Kanban, filas de atendimento e respostas rápidas."
+    },
+    {
+      "role": "user",
+      "text": "ok",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Ótimo! Vamos começar pelo MVP: conectar a Evolution API, registrar contatos e conversas, exibir os atendimentos e configurar o agente para responder pelo WhatsApp.\n\nComo você prefere seguir: desenhar primeiro o fluxo das telas ou definir a estrutura técnica?"
     }
   ]
 }
