@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T23:49:09.182Z",
+  "updated_at": "2026-12-01T23:50:02.638Z",
   "messages": [
     {
       "role": "user",
@@ -412,6 +412,15 @@
     {
       "role": "assistant",
       "text": "Entendi: você tem um agente **distribuidor** e um agente de **renovação** na sua plataforma. Para eles colaborarem, o distribuidor precisa encaminhar ao agente de renovação os casos relacionados a renovações, junto com o contexto necessário — por exemplo, os dados do cliente e o histórico da conversa.\n\nIsso costuma ser coordenado pelo backend: ele identifica o tipo de solicitação, chama o agente adequado e registra a transferência. O banco pode guardar as conversas e o histórico, mas, sozinho, não faz os agentes se comunicarem."
+    },
+    {
+      "role": "user",
+      "text": "consegue arrumar ?",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Consigo ajudar a arrumar. Para descobrir por que o distribuidor não encaminha os casos ao agente de renovação, preciso analisar como os agentes são configurados e chamados no projeto. O histórico não trouxe esses arquivos; diga qual fluxo ou tela controla os agentes, e eu verifico o código disponível no GitHub."
     }
   ]
 }
