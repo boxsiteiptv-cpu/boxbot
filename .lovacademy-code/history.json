@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:47:15.250Z",
+  "updated_at": "2026-12-01T12:48:15.166Z",
   "messages": [
     {
       "role": "user",
@@ -250,6 +250,15 @@
     {
       "role": "assistant",
       "text": "Entendi — essa lista descreve a estrutura da plataforma que você quer: atendimento com conversas e respostas rápidas, CRM em Kanban, campanhas e agente de IA, além de contatos, financeiro, relatórios, conexões, equipe, integrações e configurações.\n\nDá para desenvolver algo nessa linha para instalar na sua VPS. Para eu definir o escopo, me diga quais canais de atendimento precisa integrar (por exemplo, WhatsApp ou Instagram) e o que o agente de IA deve fazer."
+    },
+    {
+      "role": "user",
+      "text": "vai integrar watsapp",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Sim. A plataforma pode integrar o WhatsApp para centralizar conversas, organizar contatos no CRM Kanban e usar respostas rápidas e agente de IA no atendimento.\n\nVocê prefere conectar pela **API oficial do WhatsApp Business (Meta)** ou por uma integração via QR Code?"
     }
   ]
 }
