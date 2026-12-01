@@ -1,16 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T23:50:52.576Z",
+  "updated_at": "2026-12-01T23:51:38.827Z",
   "messages": [
-    {
-      "role": "user",
-      "text": "vou usar a uazapi",
-      "attachments": []
-    },
-    {
-      "role": "assistant",
-      "text": "A Uazapi pode ser usada como alternativa à Evolution API. Como a solicitação atual é só uma resposta, não alterei arquivos nem publiquei nada. Quando quiser que eu prepare a integração, peça a alteração e, se já souber, informe se usará uma instância Uazapi própria ou hospedada por eles."
-    },
     {
       "role": "user",
       "text": "abra para que possa testar",
@@ -421,6 +412,15 @@
     {
       "role": "assistant",
       "text": "Entendi: o problema está na tela de IA, onde você configurou os agentes distribuidor e renovação. Para descobrir por que o distribuidor não encaminha as solicitações, é preciso verificar como essa tela salva os agentes e qual fluxo os conecta no backend.\n\nNão tenho o código do GitHub disponível nesta conversa. A extensão pode buscar a tela de IA e o handler ou serviço que chama os agentes; com esses trechos, consigo analisar o fluxo e indicar o que corrigir."
+    },
+    {
+      "role": "user",
+      "text": "pode ser",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Certo. A extensão pode buscar no GitHub a tela de IA e o código que salva e chama os agentes. Com esses trechos, consigo identificar por que o distribuidor não encaminha os casos para o agente de renovação e orientar a correção."
     }
   ]
 }
