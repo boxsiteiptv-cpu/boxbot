@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T13:02:55.957Z",
+  "updated_at": "2026-12-01T23:47:36.487Z",
   "messages": [
     {
       "role": "user",
@@ -394,6 +394,15 @@
     {
       "role": "assistant",
       "text": "Entendi: você ainda não tem o **modelo do banco** — as tabelas e relações precisam ser definidas do zero.\n\nPara esse MVP, eu começaria com **PostgreSQL** e esta estrutura:\n\n- **workspaces**: cada empresa cliente da plataforma.\n- **users**: usuários que acessam a plataforma, vinculados a um workspace.\n- **whatsapp_connections**: instância Evolution e estado da conexão, vinculados ao workspace.\n- **contacts**: contatos de WhatsApp de cada workspace.\n- **conversations**: conversas com os contatos, incluindo status e datas de atividade.\n- **messages**: mensagens recebidas e enviadas, vinculadas à conversa.\n- **webhook_events**: eventos recebidos, para evitar processar a mesma mensagem mais de uma vez.\n\nO vínculo com `workspace` em cada dado relevante ajuda a manter separados os dados dos clientes. O QR Code é temporário; não precisa ser armazenado como dado permanente. Chaves e credenciais da Evolution devem ficar protegidas no backend.\n\nEsse seria o ponto de partida. Depois, podemos detalhar os campos de cada tabela e adaptar o modelo à autenticação e ao backend que seu projeto já usa."
+    },
+    {
+      "role": "user",
+      "text": "meus agentes criado nao se comunicam",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Se você está falando dos agentes de IA dentro da sua plataforma, eles só vão se comunicar se houver um mecanismo para isso — por exemplo, um backend que encaminhe mensagens entre eles, uma fila ou um banco compartilhado com regras para registrar e buscar mensagens.\n\nSe quis dizer os agentes de programação da LovAcademy Code, eles não trocam mensagens automaticamente em toda situação; isso depende de como a tarefa foi configurada.\n\nQual dos dois casos você está vendo?"
     }
   ]
 }
