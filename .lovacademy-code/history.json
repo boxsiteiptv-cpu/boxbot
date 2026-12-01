@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:35:42.868Z",
+  "updated_at": "2026-12-01T12:46:28.615Z",
   "messages": [
     {
       "role": "user",
@@ -190,6 +190,57 @@
     {
       "role": "assistant",
       "text": "Sim, dá para criar um CRM com IA inspirado no **Boxbot** e preparar para instalar na sua VPS. Não consegui acessar o site agora para conferir os detalhes, então precisaria saber quais funções dele você quer reproduzir — por exemplo, atendimento por WhatsApp, funil de vendas, automações e relatórios."
+    },
+    {
+      "role": "user",
+      "text": "seria nessa pegada",
+      "attachments": [
+        {
+          "name": "crm.png",
+          "size": 254669
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "Não consegui responder agora: Nesta versão de teste, anexos de imagem ou binários exigem o modo ChatGPT autorizado. Para Codex, envie somente texto/código."
+    },
+    {
+      "role": "user",
+      "text": "seria nessa pegada : boxbotplataforma.com.br",
+      "attachments": [
+        {
+          "name": "crm.png",
+          "size": 254669
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "Não consegui responder agora: Nesta versão de teste, anexos de imagem ou binários exigem o modo ChatGPT autorizado. Para Codex, envie somente texto/código."
+    },
+    {
+      "role": "user",
+      "text": "como posso autoriazar ?",
+      "attachments": [
+        {
+          "name": "crm.png",
+          "size": 254669
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "Não consegui responder agora: Nesta versão de teste, anexos de imagem ou binários exigem o modo ChatGPT autorizado. Para Codex, envie somente texto/código."
+    },
+    {
+      "role": "user",
+      "text": "como posso autoriazar ?",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Bom dia! Não sei qual tela ou configuração da LovAcademy Code mostra essa autorização, então não quero inventar um passo a passo. Se a mensagem apareceu ao tentar enviar uma imagem, tente descrever o que aparece nela ou cole o texto relevante aqui. Para ver como habilitar o envio de imagens, confira as configurações ou a documentação do aplicativo."
     }
   ]
 }
