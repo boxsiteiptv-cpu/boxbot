@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T13:01:42.061Z",
+  "updated_at": "2026-12-01T13:02:55.957Z",
   "messages": [
     {
       "role": "user",
@@ -385,6 +385,15 @@
     {
       "role": "assistant",
       "text": "Entendi — então o foco agora é preparar o banco e conectar a estrutura que já existe a ele.\n\nPara esse MVP, eu começaria com estas tabelas:\n\n- **workspaces**: cada cliente ou empresa que usa a plataforma.\n- **whatsapp_connections**: instância da Evolution API, workspace, status da conexão e número conectado.\n- **contacts**: contatos do WhatsApp, associados ao workspace.\n- **conversations**: contato, conexão, status do atendimento e datas de atividade.\n- **messages**: conversa, conteúdo, direção (entrada ou saída), horário e ID da mensagem na Evolution API.\n- **webhook_events**: eventos recebidos, para evitar processar a mesma mensagem mais de uma vez.\n\nO ponto principal é associar cada registro ao **workspace** correto, para que os clientes não vejam dados uns dos outros. Credenciais da Evolution API também devem ficar protegidas no backend, nunca no navegador.\n\nComo você já tem a estrutura no GitHub, o próximo passo é identificar qual banco o projeto usa — por exemplo, Supabase/PostgreSQL — e conferir como ele trata autenticação e migrações. Assim dá para definir o esquema compatível com o projeto existente."
+    },
+    {
+      "role": "user",
+      "text": "ja sobre banco de dados a estrutura não tenho",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Entendi: você ainda não tem o **modelo do banco** — as tabelas e relações precisam ser definidas do zero.\n\nPara esse MVP, eu começaria com **PostgreSQL** e esta estrutura:\n\n- **workspaces**: cada empresa cliente da plataforma.\n- **users**: usuários que acessam a plataforma, vinculados a um workspace.\n- **whatsapp_connections**: instância Evolution e estado da conexão, vinculados ao workspace.\n- **contacts**: contatos de WhatsApp de cada workspace.\n- **conversations**: conversas com os contatos, incluindo status e datas de atividade.\n- **messages**: mensagens recebidas e enviadas, vinculadas à conversa.\n- **webhook_events**: eventos recebidos, para evitar processar a mesma mensagem mais de uma vez.\n\nO vínculo com `workspace` em cada dado relevante ajuda a manter separados os dados dos clientes. O QR Code é temporário; não precisa ser armazenado como dado permanente. Chaves e credenciais da Evolution devem ficar protegidas no backend.\n\nEsse seria o ponto de partida. Depois, podemos detalhar os campos de cada tabela e adaptar o modelo à autenticação e ao backend que seu projeto já usa."
     }
   ]
 }
