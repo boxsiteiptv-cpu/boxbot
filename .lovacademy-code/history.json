@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T13:00:32.978Z",
+  "updated_at": "2026-12-01T13:01:42.061Z",
   "messages": [
     {
       "role": "user",
@@ -376,6 +376,15 @@
     {
       "role": "assistant",
       "text": "Perfeito — então vamos trabalhar sobre o que já existe, sem recriar a estrutura. Pelo contexto, o projeto já tem a tela `/app/conexao`, funções da Evolution API, webhook do WhatsApp e o hook de status.\n\nO próximo passo é conferir esses arquivos para entender como o QR Code e o estado da conexão funcionam hoje e identificar o que falta. Os principais são `src/routes/app/conexao.tsx`, `src/lib/evolution.functions.ts`, `src/lib/evolution.server.ts` e `src/hooks/use-whatsapp-status.ts`."
+    },
+    {
+      "role": "user",
+      "text": "oque falta é o banco de dados",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Entendi — então o foco agora é preparar o banco e conectar a estrutura que já existe a ele.\n\nPara esse MVP, eu começaria com estas tabelas:\n\n- **workspaces**: cada cliente ou empresa que usa a plataforma.\n- **whatsapp_connections**: instância da Evolution API, workspace, status da conexão e número conectado.\n- **contacts**: contatos do WhatsApp, associados ao workspace.\n- **conversations**: contato, conexão, status do atendimento e datas de atividade.\n- **messages**: conversa, conteúdo, direção (entrada ou saída), horário e ID da mensagem na Evolution API.\n- **webhook_events**: eventos recebidos, para evitar processar a mesma mensagem mais de uma vez.\n\nO ponto principal é associar cada registro ao **workspace** correto, para que os clientes não vejam dados uns dos outros. Credenciais da Evolution API também devem ficar protegidas no backend, nunca no navegador.\n\nComo você já tem a estrutura no GitHub, o próximo passo é identificar qual banco o projeto usa — por exemplo, Supabase/PostgreSQL — e conferir como ele trata autenticação e migrações. Assim dá para definir o esquema compatível com o projeto existente."
     }
   ]
 }
