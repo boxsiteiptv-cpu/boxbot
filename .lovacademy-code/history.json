@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:54:02.280Z",
+  "updated_at": "2026-12-01T12:55:06.170Z",
   "messages": [
     {
       "role": "user",
@@ -331,6 +331,15 @@
     {
       "role": "assistant",
       "text": "O melhor é definir primeiro a estrutura técnica do MVP. Com ela clara, as telas e a integração com a Evolution API ficam mais simples de construir.\n\nEu sugiro começar por este fluxo:\n\n1. **Conexão:** a aplicação recebe mensagens da Evolution API por webhook.\n2. **Registro:** salva ou atualiza contato, conversa e mensagens no PostgreSQL.\n3. **Processamento:** usa o Redis para enfileirar mensagens e evitar que o atendimento trave.\n4. **Resposta:** o agente gera uma resposta, que a aplicação envia pela Evolution API.\n5. **Acompanhamento:** uma tela mostra conversas, histórico e estado do atendimento.\n\nComo próximo passo, podemos detalhar as tabelas do PostgreSQL e o caminho de cada mensagem."
+    },
+    {
+      "role": "user",
+      "text": "vamos começar",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Vamos começar pela **estrutura técnica do MVP**, seguindo o fluxo de uma mensagem:\n\n1. A Evolution API envia a mensagem para um webhook da aplicação.\n2. A aplicação valida o evento e coloca a mensagem numa fila do Redis.\n3. Um processo consome a fila e registra no PostgreSQL o contato, a conversa e a mensagem.\n4. O agente gera uma resposta, que a aplicação envia pela Evolution API.\n5. A resposta enviada também é registrada no histórico.\n\nPara organizar os dados, eu começaria com estas tabelas:\n\n- **contacts:** telefone e nome do contato.\n- **conversations:** contato, status e datas de início e última atividade.\n- **messages:** conversa, conteúdo, direção (entrada ou saída), horário e identificador da mensagem na Evolution API.\n- **agent_settings:** instruções e configurações do agente.\n\nO próximo passo é detalhar os campos e as relações dessas tabelas."
     }
   ]
 }
