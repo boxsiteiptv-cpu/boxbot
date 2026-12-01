@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T12:49:05.818Z",
+  "updated_at": "2026-12-01T12:49:41.050Z",
   "messages": [
     {
       "role": "user",
@@ -277,6 +277,15 @@
     {
       "role": "assistant",
       "text": "Perfeito — então a integração será com a **Evolution API**, conectada ao WhatsApp. O agente de IA ficará configurado dentro da própria plataforma, no menu **Agente IA**."
+    },
+    {
+      "role": "user",
+      "text": "os banco de dados vou usar redis e postgre",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Boa escolha. A plataforma pode usar **PostgreSQL** para guardar os dados permanentes — contatos, conversas, mensagens, usuários, etapas do Kanban e configurações do agente — e **Redis** para tarefas rápidas, como filas de mensagens, cache e controle de sessões.\n\nA **Evolution API** ficará como integração do WhatsApp; o agente de IA será configurado dentro da plataforma. Assim, a estrutura fica: WhatsApp ↔ Evolution API ↔ plataforma, com PostgreSQL e Redis dando suporte.\n\nTambém é importante definir onde a Evolution API guardará os dados dela: ela pode ter configuração própria de banco e Redis, separada da aplicação."
     }
   ]
 }
