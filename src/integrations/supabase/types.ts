@@ -26,6 +26,7 @@ export type Database = {
           status: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           card_id?: string | null
           company_id: string
@@ -89,7 +90,7 @@ export type Database = {
           foco_atendimento: string | null
           formalidade: number
           formas_pagamento: string
-          horarios_atendimento: Json
+          horarios_atendimento: NonNullable<Json>
           horarios_disponiveis: string
           idioma: string | null
           mensagem_fora_horario: string
@@ -132,6 +133,7 @@ export type Database = {
           user_id: string
           velocidade_resposta: string | null
         }
+        ComputedFields: never
         Insert: {
           agendamento_ativo?: boolean
           ai_model?: string
@@ -155,7 +157,7 @@ export type Database = {
           foco_atendimento?: string | null
           formalidade?: number
           formas_pagamento?: string
-          horarios_atendimento?: Json
+          horarios_atendimento?: NonNullable<Json>
           horarios_disponiveis?: string
           idioma?: string | null
           mensagem_fora_horario?: string
@@ -221,7 +223,7 @@ export type Database = {
           foco_atendimento?: string | null
           formalidade?: number
           formas_pagamento?: string
-          horarios_atendimento?: Json
+          horarios_atendimento?: NonNullable<Json>
           horarios_disponiveis?: string
           idioma?: string | null
           mensagem_fora_horario?: string
@@ -277,6 +279,7 @@ export type Database = {
           prompt: string
           quando_usar: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           company_id: string
@@ -311,6 +314,7 @@ export type Database = {
           ultimo_uso_em: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -349,6 +353,7 @@ export type Database = {
           super_admin_emails: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           super_admin_emails?: string[]
@@ -369,6 +374,7 @@ export type Database = {
           numero: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -398,6 +404,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           actor_email?: string | null
@@ -441,10 +448,11 @@ export type Database = {
           external_id: string | null
           id: string
           matched_company_id: string | null
-          payload: Json
+          payload: NonNullable<Json>
           processed: boolean
           provider: string
         }
+        ComputedFields: never
         Insert: {
           buyer_email?: string | null
           created_at?: string
@@ -453,7 +461,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           matched_company_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           processed?: boolean
           provider: string
         }
@@ -465,7 +473,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           matched_company_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           processed?: boolean
           provider?: string
         }
@@ -503,6 +511,7 @@ export type Database = {
           total_falhas: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agendado_para?: string | null
           company_id: string
@@ -571,6 +580,7 @@ export type Database = {
           id: string
           status: Database["public"]["Enums"]["campaign_target_status"]
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           company_id: string
@@ -649,6 +659,7 @@ export type Database = {
           trial_ate: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bairro?: string | null
           cep?: string | null
@@ -749,6 +760,7 @@ export type Database = {
           tipo_pessoa: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bairro?: string | null
           cep?: string | null
@@ -813,6 +825,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           company_id: string
@@ -854,6 +867,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           numero: string
@@ -879,6 +893,7 @@ export type Database = {
           specialist_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           numero: string
@@ -904,6 +919,7 @@ export type Database = {
           ref: string | null
           saldo_apos: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -957,6 +973,7 @@ export type Database = {
           utm_source: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           follow_up?: string | null
@@ -1021,6 +1038,7 @@ export type Database = {
           ordem: number
           tipo: Database["public"]["Enums"]["stage_tipo"]
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           cor?: string
@@ -1064,6 +1082,7 @@ export type Database = {
           token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           comentario?: string | null
           company_id: string
@@ -1112,6 +1131,7 @@ export type Database = {
           nome: string
           tipo: Database["public"]["Enums"]["fin_tipo"]
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           company_id: string
@@ -1161,6 +1181,7 @@ export type Database = {
           valor_cents: number
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           anexo_url?: string | null
           categoria_id?: string | null
@@ -1236,6 +1257,7 @@ export type Database = {
           refresh_token: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           calendar_id?: string | null
@@ -1275,6 +1297,7 @@ export type Database = {
           id: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           company_id: string
@@ -1317,6 +1340,7 @@ export type Database = {
           id: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           autor_id?: string | null
           card_id: string
@@ -1364,6 +1388,7 @@ export type Database = {
           user_id: string
           whatsapp_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           anexo?: Json | null
           autor: string
@@ -1402,6 +1427,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atalho: string
           company_id: string
@@ -1439,7 +1465,7 @@ export type Database = {
           creditos_trial: number
           descricao: string | null
           destaque: boolean
-          features: Json
+          features: NonNullable<Json>
           id: string
           intervalo: string
           limite_contatos: number
@@ -1458,6 +1484,7 @@ export type Database = {
           trial_days: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           checkout_url?: string | null
@@ -1466,7 +1493,7 @@ export type Database = {
           creditos_trial?: number
           descricao?: string | null
           destaque?: boolean
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           intervalo?: string
           limite_contatos?: number
@@ -1493,7 +1520,7 @@ export type Database = {
           creditos_trial?: number
           descricao?: string | null
           destaque?: boolean
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           intervalo?: string
           limite_contatos?: number
@@ -1525,6 +1552,7 @@ export type Database = {
           ordem: number
           preco: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           company_id: string
@@ -1567,6 +1595,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           cpf?: string | null
@@ -1603,7 +1632,7 @@ export type Database = {
           external_customer_id: string | null
           external_subscription_id: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           next_billing_amount_cents: number | null
           paddle_customer_id: string | null
           paddle_subscription_id: string | null
@@ -1618,6 +1647,7 @@ export type Database = {
           trial_ends_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_email?: string | null
           cancel_at_period_end?: boolean
@@ -1629,7 +1659,7 @@ export type Database = {
           external_customer_id?: string | null
           external_subscription_id?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           next_billing_amount_cents?: number | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
@@ -1655,7 +1685,7 @@ export type Database = {
           external_customer_id?: string | null
           external_subscription_id?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           next_billing_amount_cents?: number | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
@@ -1694,6 +1724,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1718,6 +1749,7 @@ export type Database = {
           id: string
           status_code: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1765,6 +1797,7 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           company_id: string
@@ -1808,6 +1841,7 @@ export type Database = {
           webhook_configured_at: string | null
           webhook_token: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           instance_name: string
@@ -1835,12 +1869,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_super_admin_if_empty: { Args: never; Returns: undefined }
+      claim_super_admin_if_empty: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       consume_ai_credit: {
         Args: { _company_id: string; _ref?: string }
         Returns: boolean
       }
-      current_company_id: { Args: never; Returns: string }
+      current_company_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_company_contact: {
         Args: { _company_id: string; _numero: string }
         Returns: undefined
@@ -1862,7 +1899,7 @@ export type Database = {
         Args: { _company_id: string; _roles: string[] }
         Returns: boolean
       }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       seed_fin_categorias: { Args: { _company_id: string }; Returns: undefined }
       topup_plan_credits: {
         Args: { _company_id: string; _plan_slug: string }

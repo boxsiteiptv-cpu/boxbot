@@ -167,7 +167,7 @@ function AgentePage() {
   async function runTest() {
     setTesting(true); setTestReply([]);
     try {
-      const r = await test({ data: { message: testMsg } });
+      const r = await test({ data: { message: testMsg, ...(companyId ? { companyId } : {}) } });
       setTestReply(r.especialista ? [`[Respondido por: ${r.especialista}]`, ...r.parts] : r.parts);
     } catch (e: any) { toast.error(e?.message || "Falha"); }
     finally { setTesting(false); }

@@ -12,15 +12,34 @@ export function parseRouterChoice(raw: string, specs: Specialist[]): Specialist 
   return specs.find((s) => t.includes(s.nome.trim().toLowerCase())) ?? null;
 }
 
-export function buildRouterPrompt(specs: Specialist[], atualId: string | null): string {
+export function isDistributor(spec: Specialist): boolean {
+  const nome = spec.nome.trim().toLocaleLowerCase("pt-BR");
+  return nome.includes("distribuidor") || nome.includes("orquestrador");
+}
+
+export function splitDistributor(specs: Specialist[]): {
+  distributor: Specialist | null;
+  specialists: Specialist[];
+} {
+  const distributor = specs.find(isDistributor) ?? null;
+  return { distributor, specialists: specs.filter((s) => s.id !== distributor?.id) };
+}
+
+export function buildRouterPrompt(
+  specs: Specialist[],
+  atualId: string | null,
+  distributor?: Specialist | null,
+): string {
   const lista = specs
     .map((s, i) => `${i + 1}. ${s.nome}${s.id === atualId ? " (atendendo agora)" : ""} — ${s.quando_usar || "sem descrição"}`)
     .join("\n");
-  return `Você é um distribuidor de atendimento. Leia a conversa e escolha qual especialista deve responder a última mensagem do cliente.
-Especialistas:
+  return `${distributor?.prompt.trim() || "Você é um distribuidor de atendimento."}
+
+Especialistas realmente cadastrados e disponíveis nesta empresa:
 ${lista}
+Leia a conversa e escolha quem deve responder à última mensagem do cliente. Considere somente os especialistas listados acima; agentes mencionados no prompt, mas não cadastrados, não estão disponíveis.
 Se o assunto continua o mesmo, mantenha quem está atendendo. Se nenhum se encaixa, responda NENHUM.
-Responda SOMENTE com o número do especialista ou NENHUM.`;
+Responda SOMENTE com o número do especialista ou NENHUM. Não atenda o cliente e não explique a escolha.`;
 }
 
 /** Aplica o prompt do especialista como prompt personalizado, integralmente. */

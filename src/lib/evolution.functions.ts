@@ -32,6 +32,28 @@ async function resolveCompanyId(supabase: any, userId: string): Promise<string> 
   return data.company_id as string;
 }
 
+async function resolveTestCompanyId(supabase: any, userId: string, requestedCompanyId?: string): Promise<string> {
+  if (!requestedCompanyId) return resolveCompanyId(supabase, userId);
+  const { data: membership, error } = await supabase
+    .from("company_user")
+    .select("company_id")
+    .eq("user_id", userId)
+    .eq("company_id", requestedCompanyId)
+    .eq("ativo", true)
+    .maybeSingle();
+  if (error) throw error;
+  if (membership) return requestedCompanyId;
+  const { data: masterRole, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "super_admin")
+    .maybeSingle();
+  if (roleError) throw roleError;
+  if (masterRole) return requestedCompanyId;
+  throw new Error("Você não tem acesso ao teste desta empresa.");
+}
+
 export const connectWhatsapp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -295,10 +317,10 @@ export const setContactIaActive = createServerFn({ method: "POST" })
 
 export const testAiReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { message: string }) => d)
+  .inputValidator((d: { message: string; companyId?: string }) => d)
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await resolveCompanyId(supabase, userId);
+    const companyId = await resolveTestCompanyId(supabase, userId, data.companyId);
     const { lovableAiChat } = await import("./lovable-ai.server");
     const { buildSystemPrompt, parseAiOutput } = await import("./ai-prompt");
     const [{ data: cfg }, { data: stagesRows }, { data: prodRows }] = await Promise.all([

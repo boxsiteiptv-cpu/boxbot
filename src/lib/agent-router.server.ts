@@ -1,4 +1,4 @@
-import { buildRouterPrompt, parseRouterChoice, applySpecialist, type Specialist } from "./agent-router";
+import { buildRouterPrompt, parseRouterChoice, applySpecialist, splitDistributor, type Specialist } from "./agent-router";
 
 type Hist = Array<{ direcao: string; texto: string }>;
 
@@ -9,6 +9,7 @@ export async function routeAgent(
   numero: string | null,
   cfg: any,
   historico: Hist,
+  classify?: (prompt: string, conversa: string) => Promise<string>,
 ): Promise<{ cfg: any; specialist: Specialist | null }> {
   if (!cfg?.distribuidor_ativo) return { cfg, specialist: null };
   const { data } = await db
@@ -19,6 +20,10 @@ export async function routeAgent(
     .order("ordem", { ascending: true });
   const specs = ((data ?? []) as Specialist[]).filter((s) => s.prompt.trim());
   if (!specs.length) return { cfg, specialist: null };
+  const { distributor, specialists } = splitDistributor(specs);
+  if (!specialists.length) {
+    return { cfg: applySpecialist(cfg ?? {}, distributor), specialist: distributor };
+  }
 
   let atualId: string | null = null;
   if (numero) {
@@ -26,16 +31,21 @@ export async function routeAgent(
       .eq("company_id", companyId).eq("numero", numero).maybeSingle();
     atualId = r?.specialist_id ?? null;
   }
-  let chosen: Specialist | null = specs.find((s) => s.id === atualId) ?? null;
+  let chosen: Specialist | null = specialists.find((s) => s.id === atualId) ?? null;
   try {
-    const { lovableAiChat } = await import("./lovable-ai.server");
     const conversa = historico.slice(-10)
       .map((m) => `${m.direcao === "entrada" ? "Cliente" : "Atendente"}: ${m.texto}`).join("\n");
-    const raw = await lovableAiChat(
-      [{ role: "system", content: buildRouterPrompt(specs, atualId) }, { role: "user", content: conversa }],
-      "google/gemini-2.5-flash",
-    );
-    chosen = parseRouterChoice(raw, specs) ?? chosen;
+    const prompt = buildRouterPrompt(specialists, atualId, distributor);
+    const raw = classify
+      ? await classify(prompt, conversa)
+      : await (async () => {
+          const { lovableAiChat } = await import("./lovable-ai.server");
+          return lovableAiChat(
+            [{ role: "system", content: prompt }, { role: "user", content: conversa }],
+            "google/gemini-2.5-flash",
+          );
+        })();
+    chosen = parseRouterChoice(raw, specialists) ?? chosen;
   } catch (e: any) {
     console.error("[router]", e?.message);
   }
@@ -45,5 +55,6 @@ export async function routeAgent(
       { onConflict: "company_id,numero" },
     );
   }
-  return { cfg: applySpecialist(cfg ?? {}, chosen), specialist: chosen };
+  const effective = chosen ?? distributor;
+  return { cfg: applySpecialist(cfg ?? {}, effective), specialist: effective };
 }
