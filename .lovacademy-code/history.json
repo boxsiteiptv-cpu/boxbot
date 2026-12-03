@@ -1,16 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-01T23:54:13.395Z",
+  "updated_at": "2026-12-03T22:43:45.941Z",
   "messages": [
-    {
-      "role": "user",
-      "text": "sim somente para teste",
-      "attachments": []
-    },
-    {
-      "role": "assistant",
-      "text": "Entendi: será somente para teste. Para incluir a configuração da Uazapi, peça explicitamente a alteração na plataforma. Não envie o admin token aqui; ele deve ser informado em um campo seguro da própria plataforma."
-    },
     {
       "role": "user",
       "text": "abra um campo seguro para inserir os dados e alterar",
@@ -421,6 +412,15 @@
     {
       "role": "assistant",
       "text": "Entendi: você quer que o agente distribuidor encaminhe solicitações aos outros agentes, como o de renovação. Para localizar e corrigir isso, a extensão precisa buscar no GitHub a tela de IA e o código que salva ou executa os agentes. Não tenho esses arquivos disponíveis nesta conversa; quando estiverem em contexto, posso analisar o fluxo e preparar a alteração."
+    },
+    {
+      "role": "user",
+      "text": "Crie um blog na pagina principal sobre plataforma crm com IA",
+      "attachments": []
+    },
+    {
+      "role": "assistant",
+      "text": "Não consigo devolver o arquivo completo atualizado porque o conteúdo de `src/routes/index.tsx` excede o limite de resposta. O pedido exige o arquivo completo para aplicar a edição, e não é permitido enviar apenas um trecho.\n\nNenhuma alteração foi publicada no GitHub."
     }
   ]
 }
