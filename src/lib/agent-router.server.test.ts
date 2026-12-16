@@ -76,3 +76,43 @@ test("distribuidor desligado mantém o atendimento atual", async () => {
   expect(result.cfg).toBe(cfg);
   expect(result.specialist).toBeNull();
 });
+
+test("pedido de usuário e senha vai direto ao Agente 10 mesmo com outro agente na conversa", async () => {
+  const agente03 = { id: "a03", nome: "AGENTE 03 --- ACESSO", quando_usar: "Acesso e cadastro", prompt: "PROMPT 03" };
+  const agente10 = {
+    id: "a10",
+    nome: "AGENTE 10 --- Envia midia",
+    quando_usar: "DIRETO: usuário, usuario, senha; enviar mídia ou link quando necessário",
+    prompt: "Quando o cliente receber uma mensagem pedindo usuario e senha, enviar a seguinte imagem:\nhttps://i.postimg.cc/Pq1Hqxzj/newerro.jpg",
+  };
+  let savedRoute = "";
+  const db = {
+    from(table: string) {
+      if (table === "agent_specialist") {
+        const query = { select: () => query, eq: () => query, order: async () => ({ data: [distributor, agente03, agente10] }) };
+        return query;
+      }
+      if (table === "conversation_route") {
+        const query = {
+          select: () => query,
+          eq: () => query,
+          maybeSingle: async () => ({ data: { specialist_id: "a03" } }),
+          upsert: async (row: any) => { savedRoute = row.specialist_id; return { error: null }; },
+        };
+        return query;
+      }
+      throw new Error(`Tabela inesperada: ${table}`);
+    },
+  };
+  const result = await routeAgent(
+    db,
+    "company-1",
+    "5511999999999",
+    { distribuidor_ativo: true },
+    [{ direcao: "entrada", texto: "Recebi uma mensagem pedindo usuario e senha" }],
+    async () => { throw new Error("Regra direta não deveria chamar o classificador"); },
+  );
+  expect(result.specialist?.id).toBe("a10");
+  expect(result.cfg.prompt_personalizado).toBe(agente10.prompt);
+  expect(savedRoute).toBe("a10");
+});

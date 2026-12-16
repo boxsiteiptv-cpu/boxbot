@@ -1,4 +1,4 @@
-import { buildRouterPrompt, parseRouterChoice, applySpecialist, splitDistributor, type Specialist } from "./agent-router";
+import { buildRouterPrompt, findDirectSpecialist, parseRouterChoice, applySpecialist, splitDistributor, type Specialist } from "./agent-router";
 
 type Hist = Array<{ direcao: string; texto: string }>;
 
@@ -31,21 +31,25 @@ export async function routeAgent(
       .eq("company_id", companyId).eq("numero", numero).maybeSingle();
     atualId = r?.specialist_id ?? null;
   }
-  let chosen: Specialist | null = specialists.find((s) => s.id === atualId) ?? null;
+  const lastIncoming = historico.slice().reverse().find((m) => m.direcao === "entrada")?.texto ?? "";
+  const direct = findDirectSpecialist(specialists, lastIncoming);
+  let chosen: Specialist | null = direct ?? specialists.find((s) => s.id === atualId) ?? null;
   try {
-    const conversa = historico.slice(-10)
-      .map((m) => `${m.direcao === "entrada" ? "Cliente" : "Atendente"}: ${m.texto}`).join("\n");
-    const prompt = buildRouterPrompt(specialists, atualId, distributor);
-    const raw = classify
-      ? await classify(prompt, conversa)
-      : await (async () => {
-          const { lovableAiChat } = await import("./lovable-ai.server");
-          return lovableAiChat(
-            [{ role: "system", content: prompt }, { role: "user", content: conversa }],
-            "google/gemini-2.5-flash",
-          );
-        })();
-    chosen = parseRouterChoice(raw, specialists) ?? chosen;
+    if (!direct) {
+      const conversa = historico.slice(-10)
+        .map((m) => `${m.direcao === "entrada" ? "Cliente" : "Atendente"}: ${m.texto}`).join("\n");
+      const prompt = buildRouterPrompt(specialists, atualId, distributor);
+      const raw = classify
+        ? await classify(prompt, conversa)
+        : await (async () => {
+            const { lovableAiChat } = await import("./lovable-ai.server");
+            return lovableAiChat(
+              [{ role: "system", content: prompt }, { role: "user", content: conversa }],
+              "google/gemini-2.5-flash",
+            );
+          })();
+      chosen = parseRouterChoice(raw, specialists) ?? chosen;
+    }
   } catch (e: any) {
     console.error("[router]", e?.message);
   }

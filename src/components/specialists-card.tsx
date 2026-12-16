@@ -78,6 +78,7 @@ export function SpecialistsCard({ companyId, userId }: { companyId: string; user
           <h2 className="font-semibold flex items-center gap-2"><Network className="size-4" /> Agente distribuidor</h2>
           <p className="text-sm text-muted-foreground">
             Recebe o cliente e repassa para o especialista certo (ex.: Vendas, Suporte, Financeiro), no mesmo WhatsApp.
+            Para prioridade imediata, comece “Quando usar” com <strong>Direto:</strong> e separe as palavras por vírgulas.
           </p>
         </div>
         <div className="flex items-center gap-2">

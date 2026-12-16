@@ -25,6 +25,22 @@ export function splitDistributor(specs: Specialist[]): {
   return { distributor, specialists: specs.filter((s) => s.id !== distributor?.id) };
 }
 
+function normalizeRouteText(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+/** Regra opcional "DIRETO: termo 1, termo 2" em Quando usar; não chama o classificador. */
+export function findDirectSpecialist(specs: Specialist[], message: string): Specialist | null {
+  const text = normalizeRouteText(message);
+  for (const spec of specs) {
+    const rule = spec.quando_usar.match(/^\s*direto\s*:\s*([^;\n]+)/i)?.[1];
+    if (!rule) continue;
+    const terms = rule.split(",").map(normalizeRouteText).map((term) => term.trim()).filter(Boolean);
+    if (terms.some((term) => text.includes(term))) return spec;
+  }
+  return null;
+}
+
 export function buildRouterPrompt(
   specs: Specialist[],
   atualId: string | null,
