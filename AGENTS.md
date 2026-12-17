@@ -8,3 +8,5 @@
 - Serve attachments as binary downloads, never inline executable content, and show explicit size/download failures without truncation; files received from contacts are untrusted.
 - Keep application and presentation palette tokens in src/styles.css and derive presentation aliases from the shared theme; this prevents entry pages and internal screens from drifting apart.
 - Read WhatsApp attachments with Gemini even when the company picked OpenAI/Claude for text; only the Gemini path supports every received format (PDF, image, audio, video).
+- Store outbound media in a separate private library with company-scoped metadata and storage policies; this keeps customer attachments separate from reusable company media.
+- Authorize media library operations through the caller's company role before saving or deleting files, and remove library files before permanent company deletion; this preserves tenant isolation and prevents orphaned media.

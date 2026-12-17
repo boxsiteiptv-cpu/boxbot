@@ -289,6 +289,8 @@ export const deleteCompany = createServerFn({ method: "POST" })
 
     const { removeWhatsappAttachments } = await import("./whatsapp-document.server");
     await removeWhatsappAttachments(supabaseAdmin, data.companyId);
+    const { removeCompanyAgentMedia } = await import("./agent-media.server");
+    await removeCompanyAgentMedia(supabaseAdmin, data.companyId);
     const { error } = await context.supabase.rpc("delete_company_permanently", {
       _company_id: data.companyId,
       _company_name: data.companyName,

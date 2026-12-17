@@ -18,6 +18,7 @@ import { testAiReply } from "@/lib/evolution.functions";
 import { generateAgentConfig, analyzeBusinessBrief, type BriefQuestion } from "@/lib/agent-ai.functions";
 import { CustomPromptCard } from "@/components/custom-prompt-card";
 import { SpecialistsCard } from "@/components/specialists-card";
+import { AgentMediaLibrary } from "@/components/agent-media-library";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { IA_PAUSE_MINUTES, normalizeIaPauseMinutes, pauseMinutesLabel } from "@/lib/ia-pause";
 
@@ -299,6 +300,7 @@ function AgentePage() {
             onSaved={() => { setLoading(true); void reload(); }}
           />
         )}
+        {companyId && <AgentMediaLibrary key={companyId} companyId={companyId} />}
         <div className="text-center">
           <Link to="/app/agente/avancado" className="text-xs text-muted-foreground underline">
             Prefiro preencher tudo manualmente (edição avançada)
@@ -347,6 +349,7 @@ function AgentePage() {
         />
       )}
       {companyId && <SpecialistsCard companyId={companyId} userId={ctx.user.id} />}
+      {companyId && <AgentMediaLibrary key={companyId} companyId={companyId} />}
 
       <div className="grid lg:grid-cols-[1fr_minmax(340px,400px)] gap-6">
         <div className="space-y-4">

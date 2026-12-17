@@ -268,6 +268,63 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_media_items: {
+        Row: {
+          ativo: boolean
+          company_id: string
+          created_at: string
+          created_by: string
+          file_name: string
+          id: string
+          media_type: string
+          mime_type: string
+          nome: string
+          quando_enviar: string
+          size_bytes: number
+          storage_path: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          company_id: string
+          created_at?: string
+          created_by: string
+          file_name: string
+          id?: string
+          media_type: string
+          mime_type: string
+          nome: string
+          quando_enviar: string
+          size_bytes: number
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          id?: string
+          media_type?: string
+          mime_type?: string
+          nome?: string
+          quando_enviar?: string
+          size_bytes?: number
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_media_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "company"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_specialist: {
         Row: {
           ativo: boolean
