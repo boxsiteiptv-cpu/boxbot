@@ -215,6 +215,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
                 Date.now() - new Date(ultimaSaida.created_at).getTime() < 6 * 60 * 60_000;
               if (!ultimaFoiFora) {
                 try {
+                  if (whatsappMessageId) void evoMarkRead(instanceName, readReceiptJids(key), whatsappMessageId);
                   await evoSendText(instanceName, number, msgFora);
                   await supabaseAdmin.from("mensagens").insert({
                     company_id: companyId,
@@ -249,7 +250,10 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
                 return (recent?.length ?? 0) > 0;
               },
               throttleReason: () => getAiThrottleReason(supabaseAdmin, companyId, number),
-              send: (reply) => evoSendText(instanceName, number, reply),
+              send: (reply) => {
+                if (whatsappMessageId) void evoMarkRead(instanceName, readReceiptJids(key), whatsappMessageId);
+                return evoSendText(instanceName, number, reply);
+              },
               record: async (reply) => {
                 const { error } = await supabaseAdmin.from("mensagens").insert({
                   company_id: companyId, user_id: userId, numero: number,
