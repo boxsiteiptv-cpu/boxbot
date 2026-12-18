@@ -164,6 +164,27 @@ export async function evoSendText(instanceName: string, number: string, text: st
   }
 }
 
+export async function evoSendMedia(
+  instanceName: string,
+  number: string,
+  media: { kind: "image" | "video" | "document"; mime: string; fileName: string; url: string },
+) {
+  const { registerAppOutboundEcho, discardAppOutboundEcho } = await import("./app-outbound.server");
+  const { mediaEchoText } = await import("./agent-media-send");
+  // Mídia não tem texto para comparar: o eco é reconhecido pelo tipo do arquivo.
+  const echoId = await registerAppOutboundEcho(instanceName, number, mediaEchoText(media.kind));
+  try {
+    return await evo(`/message/sendMedia/${encodeURIComponent(instanceName)}`, {
+      method: "POST",
+      json: { number, mediatype: media.kind, mimetype: media.mime, fileName: media.fileName, media: media.url },
+      signal: AbortSignal.timeout(45000),
+    });
+  } catch (error) {
+    await discardAppOutboundEcho(echoId);
+    throw error;
+  }
+}
+
 export async function evoSendPresence(instanceName: string, number: string, presence: "composing" | "paused" | "available", delayMs = 1500) {
   try {
     await evo(`/chat/sendPresence/${encodeURIComponent(instanceName)}`, {

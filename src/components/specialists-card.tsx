@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2, Plus, Save, Trash2, Network } from "lucide-react";
 
-type Spec = { id?: string; nome: string; quando_usar: string; prompt: string; ativo: boolean; ordem: number };
+type Spec = { id?: string; nome: string; quando_usar: string; prompt: string; ativo: boolean; ordem: number; envia_midia?: boolean };
 
 export function SpecialistsCard({ companyId, userId }: { companyId: string; userId: string }) {
   const db = supabase as any;
@@ -49,7 +49,7 @@ export function SpecialistsCard({ companyId, userId }: { companyId: string; user
     if (!s) return;
     if (!s.nome.trim() || !s.prompt.trim()) return toast.error("Preencha o nome e o prompt.");
     setSaving(i);
-    const row = { company_id: companyId, nome: s.nome, quando_usar: s.quando_usar, prompt: s.prompt, ativo: s.ativo, ordem: i };
+    const row = { company_id: companyId, nome: s.nome, quando_usar: s.quando_usar, prompt: s.prompt, ativo: s.ativo, ordem: i, envia_midia: !!s.envia_midia };
     const { data, error } = s.id
       ? await db.from("agent_specialist").update(row).eq("id", s.id).select().single()
       : await db.from("agent_specialist").insert(row).select().single();
@@ -108,6 +108,8 @@ export function SpecialistsCard({ companyId, userId }: { companyId: string; user
             <div className="flex items-center gap-2">
               <Switch checked={s.ativo} onCheckedChange={(v) => upd(i, { ativo: v })} />
               <span className="text-sm">Ativo</span>
+              <Switch className="ml-4" checked={!!s.envia_midia} onCheckedChange={(v) => upd(i, { envia_midia: v })} />
+              <span className="text-sm">Envia mídias cadastradas</span>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => remove(i)}><Trash2 className="size-3.5 mr-1" /> Excluir</Button>
@@ -123,6 +125,7 @@ export function SpecialistsCard({ companyId, userId }: { companyId: string; user
         <Plus className="size-4 mr-1" /> Adicionar especialista
       </Button>
       <p className="text-xs text-muted-foreground">
+        Com o distribuidor ligado, somente os agentes com “Envia mídias cadastradas” enviam os arquivos de Mídias de envio.
         Se nenhum especialista se encaixar, o agente principal responde normalmente. Cada resposta continua usando 1 crédito.
       </p>
     </div>

@@ -14,7 +14,7 @@ export async function routeAgent(
   if (!cfg?.distribuidor_ativo) return { cfg, specialist: null };
   const { data } = await db
     .from("agent_specialist")
-    .select("id,nome,quando_usar,prompt")
+    .select("id,nome,quando_usar,prompt,envia_midia")
     .eq("company_id", companyId)
     .eq("ativo", true)
     .order("ordem", { ascending: true });

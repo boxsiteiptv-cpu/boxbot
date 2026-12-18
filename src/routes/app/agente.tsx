@@ -169,7 +169,8 @@ function AgentePage() {
     setTesting(true); setTestReply([]);
     try {
       const r = await test({ data: { message: testMsg, ...(companyId ? { companyId } : {}) } });
-      setTestReply(r.especialista ? [`[Respondido por: ${r.especialista}]`, ...r.parts] : r.parts);
+      const midias = r.midias.map((nome) => `[Mídia que será enviada no WhatsApp: ${nome}]`);
+      setTestReply([...(r.especialista ? [`[Respondido por: ${r.especialista}]`] : []), ...r.parts, ...midias]);
     } catch (e: any) { toast.error(e?.message || "Falha"); }
     finally { setTesting(false); }
   }

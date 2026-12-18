@@ -4,6 +4,7 @@ import { extractWhatsappContent, type DocumentAttachment } from "@/lib/whatsapp-
 import { acknowledgeAttachment } from "@/lib/attachment-reply";
 import { ATTACHMENT_SAFETY } from "@/lib/attachment-input";
 import type { ChatMsg } from "@/lib/lovable-ai.server";
+import { buildMediaPrompt, canAgentSendMedia, extractMediaTags, mediaEchoText, mediaKindFromMime, mediaSentText, type SendableMedia } from "@/lib/agent-media-send";
 
 export const Route = createFileRoute("/api/public/whatsapp-webhook")({
   server: {
@@ -59,6 +60,10 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             const { consumeAppOutboundEcho } = await import("@/lib/app-outbound.server");
             if (await consumeAppOutboundEcho(supabaseAdmin, companyId, number, text)) {
               return new Response("app-message", { status: 200 });
+            }
+            // Mídia enviada pelo agente volta sem o texto original; é reconhecida pelo tipo.
+            if (attachment && await consumeAppOutboundEcho(supabaseAdmin, companyId, number, mediaEchoText(mediaKindFromMime(attachment.mime)))) {
+              return new Response("app-media", { status: 200 });
             }
 
             const { data: pauseCfg } = await supabaseAdmin
@@ -330,7 +335,18 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             evoSendPresence(instanceName, number, "composing", 15000),
           ]);
           const routeDurationMs = Date.now() - routeStartedAt;
-          const system = buildSystemPrompt(routed.cfg, {
+          // Só o agente autorizado conhece e envia as mídias cadastradas da empresa.
+          let mediaItems: SendableMedia[] = [];
+          if (canAgentSendMedia(routed.specialist)) {
+            try {
+              const { loadSendableMedia } = await import("@/lib/agent-media-send.server");
+              mediaItems = await loadSendableMedia(supabaseAdmin, companyId);
+            } catch (e: any) {
+              console.error("[media.load]", e?.message);
+            }
+          }
+          const mediaPrompt = buildMediaPrompt(mediaItems);
+          const baseSystem = buildSystemPrompt(routed.cfg, {
             responderEmPartes,
             estagioAtual,
             resumoContato,
@@ -338,6 +354,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             stages: stages.map((s) => ({ nome: s.nome, tipo: s.tipo })),
             googleConectado: !!googleIntegration?.conectado,
           });
+          const system = mediaPrompt ? `${baseSystem}\n\n${mediaPrompt}` : baseSystem;
 
           const messages: ChatMsg[] = [
             { role: "system", content: system },
@@ -426,7 +443,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             const failed = pendingAttachments[0]?.anexo;
             if (failed) return await replyAttachmentFailure({ ...failed, error: "O agente não retornou uma leitura do arquivo. A conferência ficará com o responsável." });
           }
-          const { parts, stage, agendar } = parseAiOutput(rawReply, stages.map((s) => ({ nome: s.nome, tipo: s.tipo })));
+          const media = extractMediaTags(rawReply, mediaItems);
+          const { parts, stage, agendar } = parseAiOutput(media.text, stages.map((s) => ({ nome: s.nome, tipo: s.tipo })));
           const finalParts = sanitizeAiParts(responderEmPartes ? parts : [parts.join(" ")]);
 
           // Cria evento no Google Agenda se a IA marcou [AGENDAR: ...]
@@ -475,20 +493,36 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             }
           }
 
+          let lastSent = finalParts[finalParts.length - 1] || "";
+          for (const item of media.chosen) {
+            try {
+              if (await isContactPaused(supabaseAdmin, companyId, number)) break;
+              const { sendAgentMedia } = await import("@/lib/agent-media-send.server");
+              await sendAgentMedia(supabaseAdmin, companyId, instanceName, number, item);
+              lastSent = mediaSentText(item.nome);
+              await supabaseAdmin.from("mensagens").insert({
+                company_id: companyId, user_id: userId, numero: number,
+                contato_nome: pushName ?? null, direcao: "saida", autor: "ia", texto: lastSent,
+              });
+            } catch (e: any) {
+              console.error("[media.send]", item.id, e?.message);
+            }
+          }
+
           await upsertCard(
             supabaseAdmin,
             companyId,
             userId,
             number,
             pushName,
-            finalParts[finalParts.length - 1] || text,
+            lastSent || text,
             stages,
             stage,
           );
 
           console.info(
             `[whatsapp.timing] total=${Date.now() - startedAt}ms buffer=${bufferSec * 1000}ms ` +
-            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length}`,
+            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length} media=${media.chosen.length}`,
           );
           return new Response("ok", { status: 200 });
         } catch (e: any) {

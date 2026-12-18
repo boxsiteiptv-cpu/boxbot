@@ -134,6 +134,13 @@
       "when": 1797465694473,
       "tag": "0018_agent_media_library",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797559810121,
+      "tag": "0019_agent_specialist_envia_midia",
+      "breakpoints": true
     }
   ]
 }

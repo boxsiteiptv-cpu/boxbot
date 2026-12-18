@@ -1,4 +1,4 @@
-export type Specialist = { id: string; nome: string; quando_usar: string; prompt: string };
+export type Specialist = { id: string; nome: string; quando_usar: string; prompt: string; envia_midia?: boolean | null };
 
 /** Lê a resposta do classificador ("2", "Vendas", "NENHUM") e devolve o especialista. */
 export function parseRouterChoice(raw: string, specs: Specialist[]): Specialist | null {

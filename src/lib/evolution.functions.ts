@@ -332,11 +332,17 @@ export const testAiReply = createServerFn({ method: "POST" })
     const produtos = (prodRows ?? []).map((p: any) => ({ nome: p.nome, preco: p.preco, descricao: p.descricao }));
     const { routeAgent } = await import("./agent-router.server");
     const routed = await routeAgent(supabase, companyId, null, cfg ?? {}, [{ direcao: "entrada", texto: data.message }]);
-    const system = buildSystemPrompt(routed.cfg, {
+    const baseSystem = buildSystemPrompt(routed.cfg, {
       responderEmPartes: cfg?.responder_em_partes ?? true,
       stages,
       produtos,
     });
+    // Mesma regra do WhatsApp real: só o agente autorizado conhece as mídias; o teste não envia arquivos.
+    const { buildMediaPrompt, canAgentSendMedia, extractMediaTags } = await import("./agent-media-send");
+    const { loadSendableMedia } = await import("./agent-media-send.server");
+    const mediaItems = canAgentSendMedia(routed.specialist) ? await loadSendableMedia(supabase, companyId) : [];
+    const mediaPrompt = buildMediaPrompt(mediaItems);
+    const system = mediaPrompt ? `${baseSystem}\n\n${mediaPrompt}` : baseSystem;
 
     // Todos os planos permitem os provedores suportados.
     const { getCompanyPlan } = await import("./plan-limits.server");
@@ -362,7 +368,11 @@ export const testAiReply = createServerFn({ method: "POST" })
         anthropicKey: (cfg as any)?.anthropic_api_key || "",
       },
     );
-    const { parts, stage } = parseAiOutput(raw, stages);
-    return { reply: parts.join("\n\n"), parts, stage, system, especialista: routed.specialist?.nome ?? null };
+    const media = extractMediaTags(raw, mediaItems);
+    const { parts, stage } = parseAiOutput(media.text, stages);
+    return {
+      reply: parts.join("\n\n"), parts, stage, system, especialista: routed.specialist?.nome ?? null,
+      midias: media.chosen.map((m) => m.nome),
+    };
   });
 

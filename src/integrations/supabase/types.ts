@@ -330,6 +330,7 @@ export type Database = {
           ativo: boolean
           company_id: string
           created_at: string
+          envia_midia: boolean
           id: string
           nome: string
           ordem: number
@@ -341,6 +342,7 @@ export type Database = {
           ativo?: boolean
           company_id: string
           created_at?: string
+          envia_midia?: boolean
           id?: string
           nome: string
           ordem?: number
@@ -351,6 +353,7 @@ export type Database = {
           ativo?: boolean
           company_id?: string
           created_at?: string
+          envia_midia?: boolean
           id?: string
           nome?: string
           ordem?: number
