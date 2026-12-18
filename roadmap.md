@@ -37,3 +37,4 @@
 - [ ] Validar o envio com arquivo real no WhatsApp — depende de mensagem pelo celular após publicação; o teste com a IA não rodou porque o saldo de IA do workspace está zerado.
 - [x] Limitar o envio de mídias cadastradas ao agente marcado para isso (na Boxbot, somente o Agente 10).
 - [x] Solicitar a publicação no domínio oficial após corrigir o envio de mídia do Agente 10.
+- [x] Diagnosticar, somente leitura, o aviso “Créditos de IA esgotados no workspace” da empresa SDOTECH.
