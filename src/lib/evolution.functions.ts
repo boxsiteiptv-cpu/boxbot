@@ -337,10 +337,10 @@ export const testAiReply = createServerFn({ method: "POST" })
       stages,
       produtos,
     });
-    // Mesma regra do WhatsApp real: só o agente autorizado conhece as mídias; o teste não envia arquivos.
-    const { buildMediaPrompt, canAgentSendMedia, extractMediaTags } = await import("./agent-media-send");
+    // Mesma regra do WhatsApp real: todos os agentes conhecem as mídias da empresa; o teste não envia arquivos.
+    const { buildMediaPrompt, extractMediaTags } = await import("./agent-media-send");
     const { loadSendableMedia } = await import("./agent-media-send.server");
-    const mediaItems = canAgentSendMedia(routed.specialist) ? await loadSendableMedia(supabase, companyId) : [];
+    const mediaItems = await loadSendableMedia(supabase, companyId);
     const mediaPrompt = buildMediaPrompt(mediaItems);
     const system = mediaPrompt ? `${baseSystem}\n\n${mediaPrompt}` : baseSystem;
 

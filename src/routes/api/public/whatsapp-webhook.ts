@@ -4,7 +4,7 @@ import { extractWhatsappContent, type DocumentAttachment } from "@/lib/whatsapp-
 import { acknowledgeAttachment } from "@/lib/attachment-reply";
 import { ATTACHMENT_SAFETY } from "@/lib/attachment-input";
 import type { ChatMsg } from "@/lib/lovable-ai.server";
-import { buildMediaPrompt, canAgentSendMedia, extractMediaTags, mediaEchoText, mediaKindFromMime, mediaSentText, type SendableMedia } from "@/lib/agent-media-send";
+import { buildMediaPrompt, extractMediaTags, mediaEchoText, mediaKindFromMime, mediaSentText, type SendableMedia } from "@/lib/agent-media-send";
 
 export const Route = createFileRoute("/api/public/whatsapp-webhook")({
   server: {
@@ -328,22 +328,21 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const { routeAgent } = await import("@/lib/agent-router.server");
           const { getCompanyPlan } = await import("@/lib/plan-limits.server");
           const routeStartedAt = Date.now();
+          // O cliente já vê atividade enquanto o distribuidor e a IA trabalham. A Evolution só
+          // responde a esse pedido ao fim do tempo de digitação, então ele não pode ser aguardado.
+          void evoSendPresence(instanceName, number, "composing", 15000);
           const [routed, plan] = await Promise.all([
             routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any),
             getCompanyPlan(companyId),
-            // O cliente já vê atividade enquanto o distribuidor e a IA trabalham.
-            evoSendPresence(instanceName, number, "composing", 15000),
           ]);
           const routeDurationMs = Date.now() - routeStartedAt;
-          // Só o agente autorizado conhece e envia as mídias cadastradas da empresa.
+          // Todos os agentes conhecem e podem enviar as mídias cadastradas da própria empresa.
           let mediaItems: SendableMedia[] = [];
-          if (canAgentSendMedia(routed.specialist)) {
-            try {
-              const { loadSendableMedia } = await import("@/lib/agent-media-send.server");
-              mediaItems = await loadSendableMedia(supabaseAdmin, companyId);
-            } catch (e: any) {
-              console.error("[media.load]", e?.message);
-            }
+          try {
+            const { loadSendableMedia } = await import("@/lib/agent-media-send.server");
+            mediaItems = await loadSendableMedia(supabaseAdmin, companyId);
+          } catch (e: any) {
+            console.error("[media.load]", e?.message);
           }
           const mediaPrompt = buildMediaPrompt(mediaItems);
           const baseSystem = buildSystemPrompt(routed.cfg, {
@@ -468,7 +467,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             if (!part) continue;
             try {
               const typingMs = typingDelayMs(part);
-              await evoSendPresence(instanceName, number, "composing", typingMs);
+              void evoSendPresence(instanceName, number, "composing", typingMs);
               await new Promise((r) => setTimeout(r, typingMs));
               // Não envia uma resposta que estava em preparação se o atendente pausou a conversa.
               if (await isContactPaused(supabaseAdmin, companyId, number)) {

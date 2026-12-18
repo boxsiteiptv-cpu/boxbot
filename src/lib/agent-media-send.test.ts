@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildMediaPrompt, canAgentSendMedia, extractMediaTags, type SendableMedia } from "./agent-media-send";
+import { buildMediaPrompt, extractMediaTags, type SendableMedia } from "./agent-media-send";
 
 const item = (id: string, nome: string): SendableMedia => ({
   id, nome, quando_enviar: "Quando o cliente receber uma mensagem pedindo usuario e senha",
@@ -8,13 +8,10 @@ const item = (id: string, nome: string): SendableMedia => ({
 });
 const items = [item("a", "newerro.jfif"), item("b", "tabela.pdf")];
 
-test("com distribuidor, somente o agente marcado envia mídias cadastradas", () => {
-  assert.equal(canAgentSendMedia({ envia_midia: true }), true);
-  assert.equal(canAgentSendMedia({ envia_midia: false }), false);
-  assert.equal(canAgentSendMedia({}), false);
-});
-test("sem distribuidor, o agente principal pode enviar", () => {
-  assert.equal(canAgentSendMedia(null), true);
+test("a instrução torna o envio obrigatório quando a situação corresponde", () => {
+  const p = buildMediaPrompt(items);
+  assert.match(p, /OBRIGATÓRIO/);
+  assert.match(p, /Quando enviar: Quando o cliente receber uma mensagem pedindo usuario e senha/);
 });
 test("agente sem mídia disponível não recebe instrução de envio", () => {
   assert.equal(buildMediaPrompt([]), "");

@@ -40,3 +40,7 @@
 - [x] Limitar o envio de mídias cadastradas ao agente marcado para isso (na Boxbot, somente o Agente 10).
 - [x] Solicitar a publicação no domínio oficial após corrigir o envio de mídia do Agente 10.
 - [x] Diagnosticar, somente leitura, o aviso “Créditos de IA esgotados no workspace” da empresa SDOTECH.
+- [x] Permitir que todos os agentes enviem as mídias cadastradas conforme a pergunta do cliente e tornar o envio obrigatório quando a situação corresponde (substitui o limite ao Agente 10).
+- [ ] Validar no WhatsApp real a mídia "aplicativo pedindo usuário e senha" — depende de publicação e mensagem pelo celular.
+- [x] Remover a espera fixa de 15 s (indicador de digitação aguardado) antes de cada resposta no WhatsApp.
+- [ ] Conferir o novo tempo de resposta no WhatsApp real — depende de publicação e mensagem pelo celular.

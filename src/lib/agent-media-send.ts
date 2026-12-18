@@ -10,11 +10,6 @@ export const MEDIA_OFFER_LIMIT = 30;
 
 const TYPE_LABEL: Record<string, string> = { image: "imagem", video: "vídeo", document: "documento" };
 
-/** Sem distribuidor, o agente principal envia; com distribuidor, só o especialista marcado. */
-export function canAgentSendMedia(specialist: { envia_midia?: boolean | null } | null): boolean {
-  return specialist ? specialist.envia_midia === true : true;
-}
-
 /** Bloco anexado às instruções do agente; não altera o prompt da empresa. */
 export function buildMediaPrompt(items: SendableMedia[]): string {
   if (!items.length) return "";
@@ -22,7 +17,9 @@ export function buildMediaPrompt(items: SendableMedia[]): string {
     .map((m, i) => `M${i + 1} — ${m.nome} (${TYPE_LABEL[m.media_type] ?? "arquivo"}, ${m.file_name}) — Quando enviar: ${m.quando_enviar}`)
     .join("\n");
   return `MÍDIAS CADASTRADAS DA EMPRESA (envio automático):
-Você pode enviar ao cliente os arquivos listados abaixo. Quando a situação da conversa corresponder ao "Quando enviar" de uma mídia, escreva em uma nova linha exatamente o marcador [MIDIA: código], por exemplo [MIDIA: M1].
+Você pode enviar ao cliente os arquivos listados abaixo. Antes de responder, compare a última mensagem do cliente com o "Quando enviar" de cada mídia.
+- Se o cliente descreve essa mesma situação, ainda que com outras palavras, o envio é OBRIGATÓRIO nesta mesma resposta: escreva em uma nova linha exatamente o marcador [MIDIA: código], por exemplo [MIDIA: M1]. Faça isso antes de pedir dados ao cliente ou de encaminhar o atendimento, e siga o restante das suas instruções normalmente.
+- Se a mensagem trata de outro assunto (por exemplo preço, pagamento, saudação ou outra dúvida), NÃO use o marcador. Na dúvida, não envie.
 O sistema anexa o arquivo real logo depois do seu texto. O marcador é interno e NÃO aparece pro cliente.
 Sem o marcador nenhum arquivo é enviado: nunca diga que enviou algo sem usar o marcador, não invente códigos e não repita a mesma mídia sem o cliente pedir.
 ${lista}`;
