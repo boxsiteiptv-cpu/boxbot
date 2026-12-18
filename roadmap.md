@@ -36,4 +36,4 @@
 - [x] Enviar a mídia escolhida pela IA no WhatsApp real e apresentar a seleção no teste do agente; 22 testes passaram.
 - [ ] Validar o envio com arquivo real no WhatsApp — depende de mensagem pelo celular após publicação; o teste com a IA não rodou porque o saldo de IA do workspace está zerado.
 - [x] Limitar o envio de mídias cadastradas ao agente marcado para isso (na Boxbot, somente o Agente 10).
-- [ ] Publicar no domínio oficial após corrigir o envio de mídia do Agente 10.
+- [x] Solicitar a publicação no domínio oficial após corrigir o envio de mídia do Agente 10.
