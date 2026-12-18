@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Adicionar exclusão confirmada de todas as conversas da empresa aberta, preservando CRM, WhatsApp e mensagens novas; 7 testes passaram e confirmação/cancelamento conferidos na tela, sem apagar dados reais.
+
 - [x] Liberar Financeiro em todos os planos, preservando ativação individual e isolamento entre empresas; regra no banco conferida e 20 testes passaram.
 - [x] Destacar na página inicial e nos planos que o Financeiro está incluído em todos os planos; conferido em computador e celular.
 - [x] Solicitar publicação das alterações no domínio oficial após as verificações.

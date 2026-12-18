@@ -22,15 +22,22 @@ export async function saveWhatsappAttachment(admin: any, companyId: string, mess
   }
 }
 
-export async function removeWhatsappAttachments(admin: any, companyId: string, numero?: string): Promise<void> {
+export async function removeWhatsappAttachments(admin: any, companyId: string, numero?: string, before?: string): Promise<void> {
   // Paths are deterministic; rows must still exist while collecting the files to remove.
-  let query = admin.from("mensagens").select("id,anexo").eq("company_id", companyId).not("anexo", "is", null);
-  if (numero) query = query.eq("numero", numero);
-  const { data, error } = await query;
-  if (error) throw new Error("Não foi possível consultar os documentos para exclusão.");
-  const paths = (data ?? []).flatMap((row: any) => [`${companyId}/${row.id}`, `${companyId}/${row.id}.pdf`]);
-  for (let i = 0; i < paths.length; i += 100) {
-    const { error: removalError } = await admin.storage.from(DOCUMENT_BUCKET).remove(paths.slice(i, i + 100));
-    if (removalError) throw new Error("Não foi possível excluir os documentos. Tente novamente.");
+  let lastId: string | null = null;
+  for (;;) {
+    let query = admin.from("mensagens").select("id,anexo").eq("company_id", companyId).not("anexo", "is", null).order("id").limit(100);
+    if (numero) query = query.eq("numero", numero);
+    if (before) query = query.lte("created_at", before);
+    if (lastId) query = query.gt("id", lastId);
+    const { data, error } = await query;
+    if (error) throw new Error("Não foi possível consultar os documentos para exclusão.");
+    if (!data?.length) break;
+    const paths = data.flatMap((row: any) => [`${companyId}/${row.id}`, `${companyId}/${row.id}.pdf`]);
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error: removalError } = await admin.storage.from(DOCUMENT_BUCKET).remove(paths.slice(i, i + 100));
+      if (removalError) throw new Error("Não foi possível excluir os documentos. Tente novamente.");
+    }
+    lastId = data[data.length - 1].id;
   }
 }

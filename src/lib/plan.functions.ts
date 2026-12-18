@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canDeleteCompanyContact } from "./contact-delete";
+import { z } from "zod";
 
 async function resolveCompanyId(supabase: any, userId: string): Promise<string> {
   const { data, error } = await supabase
@@ -114,6 +115,30 @@ export const deleteContact = createServerFn({ method: "POST" })
       detalhes: { numero: data.numero },
     });
     return { ok: true };
+  });
+
+export const deleteAllConversations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ companyId: z.string().uuid(), confirmation: z.literal("EXCLUIR") }))
+  .handler(async ({ context, data }) => {
+    const [membership, master] = await Promise.all([
+      context.supabase.from("company_user").select("company_id, ativo")
+        .eq("user_id", context.userId).eq("company_id", data.companyId).maybeSingle(),
+      context.supabase.rpc("is_super_admin"),
+    ]);
+    if (membership.error || master.error) throw new Error("Não foi possível validar seu acesso.");
+    if (!canDeleteCompanyContact(membership.data, data.companyId, master.data === true)) {
+      throw new Error("Você não tem acesso a esta empresa.");
+    }
+    const before = new Date().toISOString();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { deleteConversationHistory } = await import("./conversation-delete.server");
+    const result = await deleteConversationHistory(supabaseAdmin, data.companyId, before);
+    const { writeAudit } = await import("./audit.server");
+    await writeAudit({ companyId: data.companyId, userId: context.userId,
+      actorEmail: (context.claims as any)?.email ?? null, acao: "conversations.delete_all",
+      recurso: "mensagens", detalhes: { deleted: result.deleted, before } });
+    return result;
   });
 
 export const importContacts = createServerFn({ method: "POST" })

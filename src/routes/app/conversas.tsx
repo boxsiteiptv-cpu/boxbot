@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { HelpTip } from "@/components/help-tip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -14,7 +15,7 @@ import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { sendWhatsappText, setContactIaActive } from "@/lib/evolution.functions";
 import { LeadDrawer, type LeadCard, type Stage, type Member } from "@/components/crm/lead-drawer";
 import { listTemplates, type MessageTemplate } from "@/lib/templates.functions";
-import { deleteContact } from "@/lib/plan.functions";
+import { deleteContact, deleteAllConversations } from "@/lib/plan.functions";
 import { isPauseActive } from "@/lib/ia-pause";
 import { ChatDocument } from "@/components/chat-document";
 import type { DocumentAttachment } from "@/lib/whatsapp-document";
@@ -65,6 +66,10 @@ function ConversasPage() {
   const sendCsatFn = useServerFn(sendCsat);
   const toggleIaFn = useServerFn(setContactIaActive);
   const deleteContactFn = useServerFn(deleteContact);
+  const deleteAllFn = useServerFn(deleteAllConversations);
+  const queryClient = useQueryClient();
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
   const fetchTemplates = useServerFn(listTemplates);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
@@ -92,6 +97,25 @@ function ConversasPage() {
   const soundEnabledRef = useRef(false);
   const soundContextRef = useRef<AudioContext | null>(null);
   const soundedMessagesRef = useRef(new Set<string>());
+
+  const deleteAllMutation = useMutation({
+    mutationFn: deleteAllFn,
+    onSuccess: async (result, variables) => {
+      if (variables.data.companyId === companyId) {
+        setMsgs((current) => current.filter((m) => m.created_at > result.before));
+        setActive(null);
+        setUnread({});
+        setComposer("");
+        setDrawerCard(null);
+        setDeleteAllOpen(false);
+        setConfirmation("");
+        await load(companyId!);
+      }
+      await queryClient.invalidateQueries({ queryKey: ["mensagens", variables.data.companyId] });
+      toast.success(`${result.deleted} mensagens excluídas. Contatos preservados.`);
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir as conversas."),
+  });
 
   useEffect(() => {
     activeRef.current = active;
@@ -403,6 +427,40 @@ function ConversasPage() {
           <p className="text-sm text-muted-foreground">Inbox em tempo real do WhatsApp</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <AlertDialog open={deleteAllOpen} onOpenChange={(open) => {
+            if (deleteAllMutation.isPending) return;
+            setDeleteAllOpen(open);
+            if (!open) setConfirmation("");
+          }}>
+            <AlertDialogTrigger asChild>
+              <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={!companyId || deleteAllMutation.isPending}>
+                <Trash2 className="size-4 mr-1.5" /> Excluir todas as conversas
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir todas as conversas de {ctx.company?.nome}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Apaga permanentemente todas as mensagens e anexos desta empresa, inclusive fora do filtro atual.
+                  Os contatos do CRM, notas, agendamentos, créditos e a conexão do WhatsApp serão preservados.
+                  Não apaga mensagens do celular. Novas mensagens continuarão chegando. Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <label htmlFor="delete-all-confirmation" className="text-sm font-medium">Digite EXCLUIR para confirmar</label>
+              <Input id="delete-all-confirmation" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={deleteAllMutation.isPending} autoComplete="off" />
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={deleteAllMutation.isPending}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  disabled={confirmation !== "EXCLUIR" || !companyId || deleteAllMutation.isPending}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (companyId && confirmation === "EXCLUIR") deleteAllMutation.mutate({ data: { companyId, confirmation: "EXCLUIR" } });
+                  }}>
+                  {deleteAllMutation.isPending ? "Excluindo…" : "Excluir definitivamente"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <Button
             type="button"
             size="sm"
