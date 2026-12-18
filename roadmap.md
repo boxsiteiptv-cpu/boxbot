@@ -44,3 +44,4 @@
 - [ ] Validar no WhatsApp real a mídia "aplicativo pedindo usuário e senha" — depende de publicação e mensagem pelo celular.
 - [x] Remover a espera fixa de 15 s (indicador de digitação aguardado) antes de cada resposta no WhatsApp.
 - [ ] Conferir o novo tempo de resposta no WhatsApp real — depende de publicação e mensagem pelo celular.
+- [ ] Conferir no celular que o “digitando…” aparece enquanto o agente prepara a resposta — depende de mensagem real após a publicação.
