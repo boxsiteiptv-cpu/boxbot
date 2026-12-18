@@ -196,6 +196,20 @@ export async function evoSendPresence(instanceName: string, number: string, pres
   }
 }
 
+/** Marca a mensagem recebida como lida (tiques azuis); falha não interrompe o atendimento. */
+export async function evoMarkRead(instanceName: string, remoteJids: string[], messageId: string) {
+  if (!remoteJids.length || !messageId) return;
+  try {
+    await evo(`/chat/markMessageAsRead/${encodeURIComponent(instanceName)}`, {
+      method: "POST",
+      json: { readMessages: remoteJids.map((remoteJid) => ({ remoteJid, fromMe: false, id: messageId })) },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e: any) {
+    console.error("[read]", e?.message);
+  }
+}
+
 export async function evoLogout(instanceName: string) {
   return evo(`/instance/logout/${encodeURIComponent(instanceName)}`, { method: "DELETE" });
 }

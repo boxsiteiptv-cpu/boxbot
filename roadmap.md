@@ -45,3 +45,5 @@
 - [x] Remover a espera fixa de 15 s (indicador de digitação aguardado) antes de cada resposta no WhatsApp.
 - [ ] Conferir o novo tempo de resposta no WhatsApp real — depende de publicação e mensagem pelo celular.
 - [ ] Conferir no celular que o “digitando…” aparece enquanto o agente prepara a resposta — depende de mensagem real após a publicação.
+- [x] Enviar o “digitando…” para o endereço real da conversa (@lid) e marcar como lidas as mensagens que a IA atende.
+- [ ] Conferir no celular os pontinhos e os tiques azuis — depende de mensagem real após a publicação.

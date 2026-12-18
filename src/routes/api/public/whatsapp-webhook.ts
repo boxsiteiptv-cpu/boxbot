@@ -14,7 +14,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
         try {
           const payload: any = await request.json().catch(() => ({}));
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { evoSendText, evoSendPresence } = await import("@/lib/evolution.server");
+          const { evoSendText, evoSendPresence, evoMarkRead } = await import("@/lib/evolution.server");
+          const { presenceTarget, readReceiptJids } = await import("@/lib/whatsapp-jid");
           const { lovableAiChat, AttachmentAiError } = await import("@/lib/lovable-ai.server");
           const { buildSystemPrompt, parseAiOutput } = await import("@/lib/ai-prompt");
           const { calculatePauseUntil } = await import("@/lib/ia-pause");
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           if (remoteJid.endsWith("@g.us")) return new Response("group", { status: 200 });
 
           const number = remoteJid.split("@")[0];
+          const typingTarget = presenceTarget(key, number);
           const pushName: string | undefined = data?.pushName;
           const { text, attachment } = extractWhatsappContent(data?.message);
           // Mensagens próprias sem texto também pausam: podem ser áudio, imagem ou documento do atendente.
@@ -273,6 +275,9 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             return new Response("paused-contact", { status: 200 });
           }
 
+          // A IA vai cuidar desta conversa: o cliente vê os tiques azuis. Em pausa, quem lê é o atendente.
+          if (whatsappMessageId) void evoMarkRead(instanceName, readReceiptJids(key), whatsappMessageId);
+
           const { data: newer } = await supabaseAdmin
             .from("mensagens")
             .select("id, created_at")
@@ -330,7 +335,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const routeStartedAt = Date.now();
           // O cliente já vê atividade enquanto o distribuidor e a IA trabalham. A Evolution só
           // responde a esse pedido ao fim do tempo de digitação, então ele não pode ser aguardado.
-          void evoSendPresence(instanceName, number, "composing", 15000);
+          void evoSendPresence(instanceName, typingTarget, "composing", 15000);
           const [routed, plan] = await Promise.all([
             routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any),
             getCompanyPlan(companyId),
@@ -467,7 +472,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             if (!part) continue;
             try {
               const typingMs = typingDelayMs(part);
-              void evoSendPresence(instanceName, number, "composing", typingMs);
+              void evoSendPresence(instanceName, typingTarget, "composing", typingMs);
               await new Promise((r) => setTimeout(r, typingMs));
               // Não envia uma resposta que estava em preparação se o atendente pausou a conversa.
               if (await isContactPaused(supabaseAdmin, companyId, number)) {
@@ -521,7 +526,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
 
           console.info(
             `[whatsapp.timing] total=${Date.now() - startedAt}ms buffer=${bufferSec * 1000}ms ` +
-            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length} media=${media.chosen.length}`,
+            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length} media=${media.chosen.length} typing=${typingTarget.endsWith("@lid") ? "lid" : "phone"}`,
           );
           return new Response("ok", { status: 200 });
         } catch (e: any) {
