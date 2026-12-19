@@ -55,6 +55,17 @@ export function gestorEncryptionSecret() {
   return secret;
 }
 
+/** A refusal that is not JSON comes from the firewall in front of the gestor, not from the API: the key was never checked. */
+async function gestorFailure(response: Response): Promise<Error> {
+  const type = response.headers.get("content-type") ?? "";
+  await response.body?.cancel();
+  console.warn("[gestor-tec-pro] refused", response.status, type.split(";")[0]);
+  if (!type.includes("json") && (response.status === 403 || response.status === 503)) {
+    return new Error("A proteção do site do Gestor Tec Pro bloqueou o servidor da Boxbot antes de conferir a chave. Peça ao suporte do gestor para liberar o acesso à API a partir de servidores externos.");
+  }
+  return new Error(gestorErrorMessage(response.status));
+}
+
 /** Read-only probe; provider bodies and customer credentials never reach logs or the browser. */
 export async function probeGestorConnection(apiKey: string, deviceId: string, fetcher: typeof fetch = fetch) {
   let response: Response;
@@ -64,10 +75,7 @@ export async function probeGestorConnection(apiKey: string, deviceId: string, fe
       signal: AbortSignal.timeout(12000), redirect: "error", cache: "no-store",
     });
   } catch { throw new Error("Não foi possível alcançar o Gestor Tec Pro. Confira a disponibilidade do serviço e tente novamente."); }
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw new Error(gestorErrorMessage(response.status));
-  }
+  if (!response.ok) throw await gestorFailure(response);
   let body: unknown;
   try { body = await response.json(); } catch { throw new Error("O Gestor Tec Pro retornou uma resposta incompatível com a documentação."); }
   if (!body || typeof body !== "object" || !("data" in body) || !Array.isArray(body.data)) {
@@ -89,7 +97,7 @@ export async function lookupGestorReply(
         headers: { Authorization: `Bearer ${apiKey}`, "X-Device-Id": deviceId, Accept: "application/json" },
         signal: AbortSignal.timeout(12000), redirect: "error", cache: "no-store" });
     } catch { throw new Error("Não consegui consultar o gestor agora. Tente novamente mais tarde ou fale com o responsável."); }
-    if (!response.ok) { await response.body?.cancel(); throw new Error(gestorErrorMessage(response.status)); }
+    if (!response.ok) throw await gestorFailure(response);
     try { return await response.json() as unknown; } catch { throw new Error("O gestor retornou dados incompatíveis. Peça ao responsável para conferir o cadastro."); }
   };
   const listing = await read(`/clientes?telefone=${encodeURIComponent(sender)}&per_page=2`);

@@ -39,6 +39,10 @@ describe("Gestor Tec Pro individual por empresa", () => {
       .rejects.toThrow("assinatura da API está inativa");
   });
   it("não aceita resposta incompatível como conexão válida", async () => {
+    await expect(probeGestorConnection(sample, companyA, async () => new Response("<html>blocked</html>", { status: 403, headers: { "content-type": "text/html" } })))
+      .rejects.toThrow("bloqueou o servidor");
+    await expect(probeGestorConnection(sample, companyA, async () => Response.json({ erro: "x" }, { status: 403 })))
+      .rejects.toThrow("clientes:read");
     await expect(probeGestorConnection(sample, companyA, async () => Response.json({ erro: "x" }))).rejects.toThrow("incompatível");
   });
   it("recusa chaves muito grandes em vez de cortar", () => {
