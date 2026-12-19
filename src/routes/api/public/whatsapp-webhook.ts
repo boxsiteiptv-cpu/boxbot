@@ -14,8 +14,8 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
         try {
           const payload: any = await request.json().catch(() => ({}));
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { evoSendText, evoSendPresence, evoMarkRead } = await import("@/lib/evolution.server");
-          const { presenceTarget, readReceiptJids } = await import("@/lib/whatsapp-jid");
+          const { evoSendText, evoSendPresence, evoMarkRead, evoFindLid } = await import("@/lib/evolution.server");
+          const { presenceTargets, readReceiptJids } = await import("@/lib/whatsapp-jid");
           const { lovableAiChat, AttachmentAiError } = await import("@/lib/lovable-ai.server");
           const { buildSystemPrompt, parseAiOutput } = await import("@/lib/ai-prompt");
           const { calculatePauseUntil } = await import("@/lib/ia-pause");
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           if (remoteJid.endsWith("@g.us")) return new Response("group", { status: 200 });
 
           const number = remoteJid.split("@")[0];
-          const typingTarget = presenceTarget(key, number);
+          const typingTargets = presenceTargets({ ...key, senderLid: key.senderLid ?? data?.senderLid }, number);
           const pushName: string | undefined = data?.pushName;
           const { text, attachment } = extractWhatsappContent(data?.message);
           // Mensagens próprias sem texto também pausam: podem ser áudio, imagem ou documento do atendente.
@@ -339,7 +339,11 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
           const routeStartedAt = Date.now();
           // O cliente já vê atividade enquanto o distribuidor e a IA trabalham. A Evolution só
           // responde a esse pedido ao fim do tempo de digitação, então ele não pode ser aguardado.
-          void evoSendPresence(instanceName, typingTarget, "composing", 15000);
+          if (whatsappMessageId && !typingTargets.some((t) => t.endsWith("@lid"))) {
+            const lid = await evoFindLid(instanceName, whatsappMessageId);
+            if (lid) typingTargets.unshift(lid);
+          }
+          for (const target of typingTargets) void evoSendPresence(instanceName, target, "composing", 15000);
           const [routed, plan] = await Promise.all([
             routeAgent(supabaseAdmin, companyId, number, cfg ?? {}, historico as any),
             getCompanyPlan(companyId),
@@ -423,6 +427,10 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             return new Response(throttleReason, { status: 200 });
           }
 
+          // A escolha da mídia usa um modelo fixo, em paralelo com a resposta, para não depender do provedor de texto.
+          const mediaSelection = mediaItems.length
+            ? import("@/lib/agent-media-send.server").then((m) => m.selectMediaForConversation(mediaItems, historico))
+            : Promise.resolve<SendableMedia[] | null>([]);
           let rawReply = "";
           let aiDurationMs = 0;
           const aiStartedAt = Date.now();
@@ -451,7 +459,10 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             const failed = pendingAttachments[0]?.anexo;
             if (failed) return await replyAttachmentFailure({ ...failed, error: "O agente não retornou uma leitura do arquivo. A conferência ficará com o responsável." });
           }
-          const media = extractMediaTags(rawReply, mediaItems);
+          const tagged = extractMediaTags(rawReply, mediaItems);
+          const selected = await mediaSelection;
+          // Sem resposta do agente nada é enviado; se a escolha falhar, valem os marcadores da resposta.
+          const media = { text: tagged.text, chosen: rawReply.trim() ? (selected ?? tagged.chosen) : [] };
           const { parts, stage, agendar } = parseAiOutput(media.text, stages.map((s) => ({ nome: s.nome, tipo: s.tipo })));
           const finalParts = sanitizeAiParts(responderEmPartes ? parts : [parts.join(" ")]);
 
@@ -476,7 +487,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             if (!part) continue;
             try {
               const typingMs = typingDelayMs(part);
-              void evoSendPresence(instanceName, typingTarget, "composing", typingMs);
+              for (const target of typingTargets) void evoSendPresence(instanceName, target, "composing", typingMs);
               await new Promise((r) => setTimeout(r, typingMs));
               // Não envia uma resposta que estava em preparação se o atendente pausou a conversa.
               if (await isContactPaused(supabaseAdmin, companyId, number)) {
@@ -530,7 +541,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
 
           console.info(
             `[whatsapp.timing] total=${Date.now() - startedAt}ms buffer=${bufferSec * 1000}ms ` +
-            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length} media=${media.chosen.length} typing=${typingTarget.endsWith("@lid") ? "lid" : "phone"}`,
+            `route=${routeDurationMs}ms ai=${aiDurationMs}ms send=${Date.now() - sendStartedAt}ms parts=${finalParts.length} media=${media.chosen.length} typing=${typingTargets.some((t) => t.endsWith("@lid")) ? "lid+phone" : "phone"} key=${Object.keys(key).join(",")}`,
           );
           return new Response("ok", { status: 200 });
         } catch (e: any) {

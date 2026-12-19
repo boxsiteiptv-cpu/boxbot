@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildMediaPrompt, extractMediaTags, type SendableMedia } from "./agent-media-send";
+import { buildMediaPrompt, buildMediaSelectorPrompt, extractMediaTags, parseMediaSelection, type SendableMedia } from "./agent-media-send";
 
 const item = (id: string, nome: string): SendableMedia => ({
   id, nome, quando_enviar: "Quando o cliente receber uma mensagem pedindo usuario e senha",
@@ -31,4 +31,15 @@ test("resposta sem marcador não envia mídia", () => {
   const r = extractMediaTags("Olá, tudo bem?", items);
   assert.deepEqual(r.chosen, []);
   assert.equal(r.text, "Olá, tudo bem?");
+});
+test("o seletor recebe o Quando enviar de cada mídia", () => {
+  assert.match(buildMediaSelectorPrompt(items), /M2 — Quando enviar: Quando o cliente receber/);
+});
+test("a decisão do seletor escolhe pelos códigos, sem repetir nem aceitar código inexistente", () => {
+  assert.deepEqual(parseMediaSelection("M2, M2, M9", items)?.map((m) => m.id), ["b"]);
+  assert.deepEqual(parseMediaSelection("NENHUMA", items), []);
+});
+test("resposta do seletor que não é uma decisão não vale como escolha", () => {
+  assert.equal(parseMediaSelection("", items), null);
+  assert.equal(parseMediaSelection("não sei dizer", items), null);
 });

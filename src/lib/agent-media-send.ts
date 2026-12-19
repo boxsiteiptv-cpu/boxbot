@@ -16,13 +16,43 @@ export function buildMediaPrompt(items: SendableMedia[]): string {
   const lista = items
     .map((m, i) => `M${i + 1} — ${m.nome} (${TYPE_LABEL[m.media_type] ?? "arquivo"}, ${m.file_name}) — Quando enviar: ${m.quando_enviar}`)
     .join("\n");
-  return `MÍDIAS CADASTRADAS DA EMPRESA (envio automático):
-Você pode enviar ao cliente os arquivos listados abaixo. Antes de responder, compare a última mensagem do cliente com o "Quando enviar" de cada mídia.
-- Se o cliente descreve essa mesma situação, ainda que com outras palavras, o envio é OBRIGATÓRIO nesta mesma resposta: escreva em uma nova linha exatamente o marcador [MIDIA: código], por exemplo [MIDIA: M1]. Faça isso antes de pedir dados ao cliente ou de encaminhar o atendimento, e siga o restante das suas instruções normalmente.
+  return `MÍDIAS CADASTRADAS DA EMPRESA (envio automático) — REGRA PRIORITÁRIA, vale junto com todas as instruções acima:
+Você pode enviar ao cliente os arquivos listados abaixo. O "Quando enviar" de cada mídia descreve o assunto ou a situação em que ela deve ser enviada.
+ANTES de escrever qualquer resposta, compare a última mensagem do cliente e o assunto da sua resposta com o "Quando enviar" de cada mídia.
+- Se tratam do mesmo assunto (mesma marca, aparelho, produto ou situação), ainda que com outras palavras, o envio é OBRIGATÓRIO nesta mesma resposta: termine a resposta com uma nova linha contendo exatamente o marcador [MIDIA: código], por exemplo [MIDIA: M1]. Envie mesmo que as suas outras instruções não mencionem a mídia e mesmo que ela já tenha sido enviada antes, se o cliente voltou a perguntar. Siga o restante das suas instruções normalmente.
+- Escolha somente a mídia do assunto exato: marca, aparelho ou produto diferente do citado pelo cliente NÃO corresponde.
 - Se a mensagem trata de outro assunto (por exemplo preço, pagamento, saudação ou outra dúvida), NÃO use o marcador. Na dúvida, não envie.
 O sistema anexa o arquivo real logo depois do seu texto. O marcador é interno e NÃO aparece pro cliente.
-Sem o marcador nenhum arquivo é enviado: nunca diga que enviou algo sem usar o marcador, não invente códigos e não repita a mesma mídia sem o cliente pedir.
+Sem o marcador nenhum arquivo é enviado: nunca diga que enviou algo sem usar o marcador e não invente códigos.
 ${lista}`;
+}
+
+/** Instruções do seletor de mídia: decide o envio só pela conversa, sem depender do modelo que redige a resposta. */
+export function buildMediaSelectorPrompt(items: SendableMedia[]): string {
+  const lista = items.map((m, i) => `M${i + 1} — Quando enviar: ${m.quando_enviar}`).join("\n");
+  return `Você decide quais mídias cadastradas uma empresa deve enviar ao cliente no WhatsApp.
+Cada mídia tem um "Quando enviar", que descreve o assunto ou a situação em que ela deve ser enviada.
+Compare a ÚLTIMA mensagem do cliente (use as anteriores só para entender o contexto) com o "Quando enviar" de cada mídia.
+- Envie a mídia quando a última mensagem trata do mesmo assunto ou situação, ainda que com outras palavras, inclusive se o cliente voltou a perguntar algo já respondido.
+- Marca, aparelho ou produto diferente do citado pelo cliente NÃO corresponde.
+- Saudação, preço, pagamento ou outro assunto NÃO corresponde. Na dúvida, não envie.
+Responda SOMENTE com os códigos separados por vírgula (exemplo: M2) ou com NENHUMA.
+MÍDIAS:
+${lista}`;
+}
+
+/** Lê a resposta do seletor; devolve null quando ela não é uma decisão válida. */
+export function parseMediaSelection(raw: string, items: SendableMedia[]): SendableMedia[] | null {
+  const value = norm(raw || "");
+  if (!value) return null;
+  const codes = [...value.matchAll(/\bm\s*(\d+)\b/g)].map((m) => Number(m[1]));
+  if (!codes.length) return /nenhum/.test(value) ? [] : null;
+  const chosen: SendableMedia[] = [];
+  for (const code of codes) {
+    const item = items[code - 1];
+    if (item && !chosen.some((c) => c.id === item.id) && chosen.length < MEDIA_PER_REPLY_LIMIT) chosen.push(item);
+  }
+  return chosen;
 }
 
 function norm(value: string): string {

@@ -196,6 +196,22 @@ export async function evoSendPresence(instanceName: string, number: string, pres
   }
 }
 
+/** Endereço interno (@lid) da conversa de uma mensagem recebida, quando o aviso do servidor não o traz. */
+export async function evoFindLid(instanceName: string, messageId: string): Promise<string | null> {
+  try {
+    const data = await evo(`/chat/findMessages/${encodeURIComponent(instanceName)}`, {
+      method: "POST",
+      json: { where: { key: { id: messageId } }, page: 1, offset: 1 },
+      signal: AbortSignal.timeout(3000),
+    });
+    const key = data?.messages?.records?.[0]?.key ?? {};
+    const lid = Object.values(key).find((v) => typeof v === "string" && v.endsWith("@lid"));
+    return typeof lid === "string" ? lid : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Marca a mensagem recebida como lida (tiques azuis); falha não interrompe o atendimento. */
 export async function evoMarkRead(instanceName: string, remoteJids: string[], messageId: string) {
   if (!remoteJids.length || !messageId) return;

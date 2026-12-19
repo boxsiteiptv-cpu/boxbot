@@ -47,3 +47,6 @@
 - [ ] Conferir no celular que o “digitando…” aparece enquanto o agente prepara a resposta — depende de mensagem real após a publicação.
 - [x] Enviar o “digitando…” para o endereço real da conversa (@lid) e marcar como lidas as mensagens que a IA atende.
 - [ ] Conferir no celular os pontinhos e os tiques azuis — depende de mensagem real após a publicação.
+- [x] Decidir o envio de mídia por uma escolha separada (modelo fixo), para funcionar igual com GPT, Claude ou Gemini — a mídia da TV LG falhava com o GPT.
+- [x] Enviar o “digitando…” também ao endereço interno da conversa buscado no servidor do WhatsApp quando o aviso não o traz.
+- [ ] Conferir no celular a mídia da TV LG e os pontinhos — depende de mensagem real após a publicação.

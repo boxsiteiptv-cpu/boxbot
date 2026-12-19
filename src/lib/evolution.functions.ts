@@ -368,7 +368,10 @@ export const testAiReply = createServerFn({ method: "POST" })
         anthropicKey: (cfg as any)?.anthropic_api_key || "",
       },
     );
-    const media = extractMediaTags(raw, mediaItems);
+    const tagged = extractMediaTags(raw, mediaItems);
+    const { selectMediaForConversation } = await import("./agent-media-send.server");
+    const selected = await selectMediaForConversation(mediaItems, [{ direcao: "entrada", texto: data.message }]);
+    const media = { text: tagged.text, chosen: selected ?? tagged.chosen };
     const { parts, stage } = parseAiOutput(media.text, stages);
     return {
       reply: parts.join("\n\n"), parts, stage, system, especialista: routed.specialist?.nome ?? null,

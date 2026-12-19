@@ -1,5 +1,5 @@
 import { AGENT_MEDIA_BUCKET } from "./agent-media";
-import { MEDIA_OFFER_LIMIT, mediaKindFromMime, type SendableMedia } from "./agent-media-send";
+import { MEDIA_OFFER_LIMIT, buildMediaSelectorPrompt, mediaKindFromMime, parseMediaSelection, type SendableMedia } from "./agent-media-send";
 
 /** Mídias ativas da empresa informada; o chamador já validou o acesso à empresa. */
 export async function loadSendableMedia(db: any, companyId: string): Promise<SendableMedia[]> {
@@ -21,4 +21,29 @@ export async function sendAgentMedia(admin: any, companyId: string, instanceName
   await evoSendMedia(instanceName, number, {
     kind: mediaKindFromMime(item.mime_type), mime: item.mime_type, fileName: item.file_name, url: data.signedUrl,
   });
+}
+
+/**
+ * Decide as mídias pela conversa com um modelo fixo, igual para qualquer provedor de texto da empresa.
+ * Devolve null quando a decisão falha; o chamador usa então os marcadores da resposta do agente.
+ */
+export async function selectMediaForConversation(
+  items: SendableMedia[],
+  historico: Array<{ direcao: string; texto: string }>,
+): Promise<SendableMedia[] | null> {
+  if (!items.length) return [];
+  const conversa = historico.slice(-6)
+    .map((m) => `${m.direcao === "entrada" ? "Cliente" : "Atendente"}: ${m.texto}`).join("\n");
+  if (!conversa.trim()) return [];
+  try {
+    const { lovableAiChat } = await import("./lovable-ai.server");
+    const raw = await lovableAiChat(
+      [{ role: "system", content: buildMediaSelectorPrompt(items) }, { role: "user", content: conversa }],
+      "google/gemini-2.5-flash",
+    );
+    return parseMediaSelection(raw, items);
+  } catch (e: any) {
+    console.error("[media.select]", e?.message);
+    return null;
+  }
 }
