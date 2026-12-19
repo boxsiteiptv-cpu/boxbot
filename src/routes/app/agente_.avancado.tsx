@@ -17,8 +17,6 @@ import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { testAiReply } from "@/lib/evolution.functions";
 import { startGoogleOAuth, disconnectGoogle } from "@/lib/google.functions";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
-import { usePlanFeatures } from "@/hooks/use-plan-features";
-import { Link } from "@tanstack/react-router";
 import { IA_PAUSE_MINUTES, pauseMinutesLabel } from "@/lib/ia-pause";
 
 export const Route = createFileRoute("/app/agente_/avancado")({
@@ -126,8 +124,6 @@ function AgentePage() {
   const test = useServerFn(testAiReply);
   const gStart = useServerFn(startGoogleOAuth);
   const gDisc = useServerFn(disconnectGoogle);
-  const plan = usePlanFeatures();
-  const allowGoogleCal = plan.features.googleCalendar;
   const [cfg, setCfg] = useState<any>(DEFAULTS);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [google, setGoogle] = useState<any>(null);
@@ -527,9 +523,7 @@ function AgentePage() {
                       {google?.email && <div className="text-xs text-muted-foreground">{google.email}</div>}
                       <p className="text-xs text-muted-foreground mt-1">Permite que a IA marque eventos automaticamente.</p>
                     </div>
-                    {!allowGoogleCal ? (
-                      <Link to="/app/checkout" className="text-xs underline text-muted-foreground">Disponível no Prata semestral e Ouro anual</Link>
-                    ) : google?.conectado
+                    {google?.conectado
                       ? <Button size="sm" variant="outline" onClick={disconnectG}>Desconectar</Button>
                       : <Button size="sm" onClick={connectGoogle}><LinkIcon className="size-3.5 mr-1" />Conectar</Button>}
                   </div>

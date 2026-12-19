@@ -1,4 +1,4 @@
-// Feature flags por plano. Client-safe (sem segredos).
+// Recursos da plataforma, iguais em todos os planos. Client-safe (sem segredos).
 // Os limites numéricos vivem na tabela `plan` (limite_*); este arquivo cobre
 // features booleanas que o front precisa ler para esconder/bloquear UI.
 
@@ -14,34 +14,15 @@ export type PlanFeatures = {
   financeiro: boolean;
 };
 
-export const PLAN_FEATURES: Record<PlanSlug, PlanFeatures> = {
-  bronze: {
-    providersIA: ["gemini", "openai", "anthropic"],
-    googleCalendar: false,
-    automacoes: false,
-    apiWebhooks: false,
-    relatoriosAvancados: false,
-    suportePrioritario: false,
-    financeiro: true,
-  },
-  prata: {
-    providersIA: ["gemini", "openai", "anthropic"],
-    googleCalendar: true,
-    automacoes: true,
-    apiWebhooks: false,
-    relatoriosAvancados: true,
-    suportePrioritario: true,
-    financeiro: true,
-  },
-  ouro: {
-    providersIA: ["gemini", "openai", "anthropic"],
-    googleCalendar: true,
-    automacoes: true,
-    apiWebhooks: true,
-    relatoriosAvancados: true,
-    suportePrioritario: true,
-    financeiro: true,
-  },
+// Todos os recursos e integrações valem para qualquer plano; o plano define só limites e créditos.
+const ALL_FEATURES: PlanFeatures = {
+  providersIA: ["gemini", "openai", "anthropic"],
+  googleCalendar: true,
+  automacoes: true,
+  apiWebhooks: true,
+  relatoriosAvancados: true,
+  suportePrioritario: true,
+  financeiro: true,
 };
 
 export const PLAN_LABEL: Record<PlanSlug, string> = {
@@ -57,8 +38,8 @@ export function normalizePlanSlug(slug?: string | null): PlanSlug {
   return "bronze";
 }
 
-export function featuresFor(slug?: string | null): PlanFeatures {
-  return PLAN_FEATURES[normalizePlanSlug(slug)];
+export function featuresFor(_slug?: string | null): PlanFeatures {
+  return ALL_FEATURES;
 }
 
 export function planLabel(slug?: string | null): string {

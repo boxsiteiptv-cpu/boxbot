@@ -17,7 +17,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2, Copy, Webhook, KeyRound, Link2 } from "lucide-react";
 import { brand } from "@/config/brand";
-import { usePlanFeatures } from "@/hooks/use-plan-features";
 
 export const Route = createFileRoute("/app/integracoes")({
   head: () => ({ meta: [{ title: `${brand.name} — Integrações` }] }),
@@ -39,8 +38,6 @@ const EVENTS = [
 
 function IntegracoesPage() {
   const ctx = Route.useRouteContext();
-  const { features } = usePlanFeatures();
-  const isOuro = features.apiWebhooks;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -57,7 +54,7 @@ function IntegracoesPage() {
         </TabsList>
 
         <TabsContent value="webhooks" className="mt-4"><WebhooksTab /></TabsContent>
-        <TabsContent value="api" className="mt-4"><ApiTab isOuro={isOuro} /></TabsContent>
+        <TabsContent value="api" className="mt-4"><ApiTab /></TabsContent>
         <TabsContent value="utm" className="mt-4"><UtmTab company={ctx.company} /></TabsContent>
       </Tabs>
     </div>
@@ -178,7 +175,7 @@ function WebhooksTab() {
   );
 }
 
-function ApiTab({ isOuro }: { isOuro: boolean }) {
+function ApiTab() {
   const list = useServerFn(listApiTokens);
   const create = useServerFn(createApiToken);
   const revoke = useServerFn(revokeApiToken);
@@ -193,14 +190,6 @@ function ApiTab({ isOuro }: { isOuro: boolean }) {
     if (!label.trim()) return;
     try { await create({ data: { label: label.trim() } }); setLabel(""); toast.success("Token criado"); await refresh(); }
     catch (e: any) { toast.error(e?.message ?? "Erro"); }
-  }
-
-  if (!isOuro) {
-    return <Card className="p-8 text-center">
-      <KeyRound className="size-10 mx-auto mb-3 text-muted-foreground" />
-      <p className="font-medium">API pública disponível no plano Ouro anual</p>
-      <p className="text-sm text-muted-foreground">Faça upgrade para gerar tokens e acessar endpoints REST.</p>
-    </Card>;
   }
 
   return (

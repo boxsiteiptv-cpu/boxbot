@@ -45,3 +45,15 @@ describe("provedores de IA sem restrição por plano", () => {
     expect(allowsProvider("bronze", "desconhecido")).toBe(false);
   });
 });
+
+describe("integrações sem restrição por plano", () => {
+  for (const slug of ["bronze", "prata", "ouro", null, "outro"]) {
+    it(`libera Google Agenda, API pública, webhooks e automações no plano ${slug ?? "não definido"}`, () => {
+      const f = featuresFor(slug);
+      expect(f.googleCalendar).toBe(true);
+      expect(f.apiWebhooks).toBe(true);
+      expect(f.automacoes).toBe(true);
+      expect(f.relatoriosAvancados).toBe(true);
+    });
+  }
+});
