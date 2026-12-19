@@ -50,3 +50,11 @@
 - [x] Decidir o envio de mídia por uma escolha separada (modelo fixo), para funcionar igual com GPT, Claude ou Gemini — a mídia da TV LG falhava com o GPT.
 - [x] Enviar o “digitando…” também ao endereço interno da conversa buscado no servidor do WhatsApp quando o aviso não o traz.
 - [ ] Conferir no celular a mídia da TV LG e os pontinhos — depende de mensagem real após a publicação.
+
+- [x] Adicionar conexão segura com Gestor Tec Pro exclusiva da Boxbot, com teste somente de leitura e chave cifrada; tela e recarregamento conferidos.
+- [x] Integrar consultas de plano/vencimento e envio protegido de acesso somente ao WhatsApp cadastrado no Gestor Tec Pro; testes sintéticos passaram.
+
+- [x] Disponibilizar consultas REST pelo agente para outras APIs externas, com chave individual, GET/JSON, campos escolhidos e aprovação do endereço pelo Master; tela conferida em duas empresas e 137 testes passaram.
+
+- [ ] Validar Gestor Tec Pro com chave real e atendimento no WhatsApp — depende de cadastrar a chave da Boxbot e enviar mensagem do número cadastrado no gestor.
+- [ ] Validar outra API externa real — depende de endereço, chave e mapeamento conforme documentação do serviço e aprovação do Master.

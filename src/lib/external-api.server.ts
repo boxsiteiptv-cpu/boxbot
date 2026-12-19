@@ -1,0 +1,77 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
+import { externalMatches, externalPath, validateExternalUrl } from './external-api';
+import { decryptGestorKey } from './gestor-tec-pro.server';
+import { sameGestorPhone, verifiedGestorPhone } from './gestor-tec-pro';
+
+type Connection = Database['public']['Tables']['external_api_connections']['Row'];
+export function externalEncryptionSecret() {
+  const secret = process.env['EXTERNAL_APIS_ENCRYPTION_SECRET'];
+  if (!secret) throw new Error('A proteção das conexões ainda não está disponível.');
+  return secret;
+}
+export async function assertExternalMaster(db: SupabaseClient<Database>) {
+  const { data, error } = await db.rpc('is_super_admin');
+  if (error || !data) throw new Error('Somente o Master pode aprovar um endereço externo.');
+}
+export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
+  if (!connection.approved) throw new Error('Este endereço aguarda aprovação do Master.');
+  if (!validateExternalUrl(connection.url) || !/^\d{10,15}$/.test(phone)) throw new Error('Endereço ou WhatsApp inválido.');
+  const url = new URL(connection.url);
+  url.searchParams.set(connection.phone_param, phone);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (connection.auth_type === 'bearer') headers['Authorization'] = `Bearer ${apiKey}`;
+  else if (connection.auth_type === 'header') headers[connection.header_name] = apiKey;
+  let response: Response;
+  try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000) }); }
+  catch { throw new Error('Não consegui alcançar a API externa. Confira o endereço e a disponibilidade do serviço.'); }
+  if (!response.ok) { await response.body?.cancel(); throw new Error(`A API externa recusou a consulta (HTTP ${response.status}). Confira chave, assinatura e permissões no serviço.`); }
+  if (!/application\/(?:[a-z0-9.+-]*\+)?json/i.test(response.headers.get('content-type') ?? '')) throw new Error('A API não retornou JSON. Confira a documentação do serviço.');
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('A API retornou uma resposta vazia.');
+  let size = 0; const chunks: Uint8Array[] = [];
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    size += value.byteLength;
+    if (size > 65536) { await reader.cancel(); throw new Error('A resposta da API ultrapassa 64 KB. Nada foi cortado; configure a consulta para retornar somente este cliente.'); }
+    chunks.push(value);
+  }
+  const buffer = new Uint8Array(size); let offset = 0;
+  for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
+  let body: unknown;
+  try { body = JSON.parse(new TextDecoder().decode(buffer)); } catch { throw new Error('A API retornou JSON inválido.'); }
+  const root = externalPath(body, connection.response_root);
+  const rows = Array.isArray(root) ? root : root && typeof root === 'object' ? [root] : [];
+  const matches = rows.filter((row) => sameGestorPhone(externalPath(row, connection.response_phone_path), phone));
+  if (matches.length !== 1) throw new Error('Não encontrei um cadastro único para seu WhatsApp na API externa. Nenhum dado de outro cliente foi enviado.');
+  const fields = connection.response_fields as unknown as Array<{ label: string; path: string }>;
+  const parts = fields.map((field) => {
+    const value = externalPath(matches[0], field.path);
+    if (value === undefined || value === null) return `${field.label}: não informado`;
+    if (!['string','number','boolean'].includes(typeof value)) throw new Error('Um campo da resposta não é um valor simples. Confira o mapeamento da API.');
+    return `${field.label}: ${String(value)}`;
+  });
+  const reply = parts.join('\n');
+  if (reply.length > 3500) throw new Error('A consulta ultrapassa o tamanho de envio. Nada foi cortado; reduza os campos configurados.');
+  return reply;
+}
+
+/** Caller already verified the WhatsApp token, company, pause, hours and usage controls. */
+export async function getExternalWhatsappReply(db: SupabaseClient<Database>, companyId: string, key: { remoteJid?: unknown; remoteJidAlt?: unknown }, text: string) {
+  const { data: rows, error } = await db.from('external_api_connections').select('*').eq('company_id', companyId)
+    .order('created_at', { ascending: true }).limit(21);
+  if (error) throw new Error('Não foi possível consultar as integrações externas.');
+  const matching = (rows ?? []).filter((row) => externalMatches(row.trigger_terms, text));
+  if (!matching.length) return null;
+  if (matching.length > 1) return { parts: ['Há mais de uma consulta configurada para esta pergunta. Peça ao responsável para ajustar as regras.'], target: null, access: false };
+  const connection = matching[0]!;
+  const phone = verifiedGestorPhone(key);
+  if (!phone) return { parts: ['Não consegui confirmar seu WhatsApp para consultar a API externa. Fale com o responsável.'], target: null, access: false };
+  try {
+    const apiKey = connection.key_ciphertext ? await decryptGestorKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
+    const reply = await readExternalQuery(connection, apiKey, phone);
+    return { parts: [reply], target: phone, access: false };
+  } catch (error) {
+    return { parts: [error instanceof Error ? error.message : 'Não consegui consultar a API externa.'], target: phone, access: false };
+  }
+}

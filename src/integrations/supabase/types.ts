@@ -1181,6 +1181,69 @@ export type Database = {
           },
         ]
       }
+      external_api_connections: {
+        Row: {
+          approved: boolean
+          auth_type: string
+          company_id: string
+          created_at: string
+          header_name: string
+          id: string
+          key_ciphertext: string | null
+          nome: string
+          phone_param: string
+          response_fields: NonNullable<Json>
+          response_phone_path: string
+          response_root: string
+          trigger_terms: string[]
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          auth_type: string
+          company_id: string
+          created_at?: string
+          header_name?: string
+          id?: string
+          key_ciphertext?: string | null
+          nome: string
+          phone_param: string
+          response_fields: NonNullable<Json>
+          response_phone_path: string
+          response_root?: string
+          trigger_terms: string[]
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          approved?: boolean
+          auth_type?: string
+          company_id?: string
+          created_at?: string
+          header_name?: string
+          id?: string
+          key_ciphertext?: string | null
+          nome?: string
+          phone_param?: string
+          response_fields?: NonNullable<Json>
+          response_phone_path?: string
+          response_root?: string
+          trigger_terms?: string[]
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_api_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "company"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fin_categoria: {
         Row: {
           ativo: boolean
@@ -1302,6 +1365,39 @@ export type Database = {
             columns: ["crm_card_id"]
             isOneToOne: false
             referencedRelation: "crm_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gestor_tec_pro_connections: {
+        Row: {
+          company_id: string
+          created_at: string
+          device_id: string
+          key_ciphertext: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          device_id?: string
+          key_ciphertext: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          device_id?: string
+          key_ciphertext?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gestor_tec_pro_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "company"
             referencedColumns: ["id"]
           },
         ]

@@ -150,9 +150,9 @@ export async function evoSetWebhook(instanceName: string, webhookUrl: string) {
   });
 }
 
-export async function evoSendText(instanceName: string, number: string, text: string) {
-  const { registerAppOutboundEcho, discardAppOutboundEcho } = await import("./app-outbound.server");
-  const echoId = await registerAppOutboundEcho(instanceName, number, text);
+export async function evoSendText(instanceName: string, number: string, text: string, protectEcho = false) {
+  const { registerAppOutboundEcho, discardAppOutboundEcho, protectedOutboundEchoText } = await import("./app-outbound.server");
+  const echoId = await registerAppOutboundEcho(instanceName, number, protectEcho ? await protectedOutboundEchoText(text) : text);
   try {
     return await evo(`/message/sendText/${encodeURIComponent(instanceName)}`, {
       method: "POST",

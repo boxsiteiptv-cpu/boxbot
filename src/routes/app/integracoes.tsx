@@ -17,9 +17,18 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2, Copy, Webhook, KeyRound, Link2 } from "lucide-react";
 import { brand } from "@/config/brand";
+import { GestorTecProConnection } from "@/components/gestor-tec-pro-connection";
+import { ExternalApiConnections } from "@/components/external-api-connections";
 
 export const Route = createFileRoute("/app/integracoes")({
-  head: () => ({ meta: [{ title: `${brand.name} — Integrações` }] }),
+  head: () => ({ meta: [
+    { title: `${brand.name} — Integrações` },
+    { name: "description", content: "Conecte os sistemas da sua empresa à Boxbot com segurança." },
+    { property: "og:title", content: `${brand.name} — Integrações` },
+    { property: "og:description", content: "Conexões individuais por empresa para atendimento e gestão." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   beforeLoad: ({ context }: any) => {
     const r = context?.membership?.role;
     if (r === "atendente") throw redirect({ to: "/app/dashboard" });
@@ -46,14 +55,19 @@ function IntegracoesPage() {
         <p className="text-sm text-muted-foreground">Conecte o atendimento a outros sistemas via webhooks ou API pública.</p>
       </header>
 
-      <Tabs defaultValue="webhooks">
-        <TabsList>
+      <Tabs defaultValue="gestor">
+        <TabsList className="h-auto flex-wrap">
+          <TabsTrigger value="gestor">APIs externas</TabsTrigger>
           <TabsTrigger value="webhooks"><Webhook className="size-4 mr-1.5" /> Webhooks</TabsTrigger>
           <TabsTrigger value="api"><KeyRound className="size-4 mr-1.5" /> API pública</TabsTrigger>
           <TabsTrigger value="utm"><Link2 className="size-4 mr-1.5" /> Links UTM</TabsTrigger>
         </TabsList>
 
         <TabsContent value="webhooks" className="mt-4"><WebhooksTab /></TabsContent>
+        <TabsContent value="gestor" className="mt-4">{ctx.company && <div className="space-y-4">
+          <GestorTecProConnection key={`gestor-${ctx.company.id}`} companyId={ctx.company.id} companyName={ctx.company.nome} />
+          <ExternalApiConnections key={`external-${ctx.company.id}`} companyId={ctx.company.id} isMaster={ctx.isSuperAdmin} />
+        </div>}</TabsContent>
         <TabsContent value="api" className="mt-4"><ApiTab /></TabsContent>
         <TabsContent value="utm" className="mt-4"><UtmTab company={ctx.company} /></TabsContent>
       </Tabs>

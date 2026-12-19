@@ -141,6 +141,20 @@
       "when": 1797559810121,
       "tag": "0019_agent_specialist_envia_midia",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797645586522,
+      "tag": "0020_gestor_tec_pro_company_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797646049444,
+      "tag": "0021_company_external_api_queries",
+      "breakpoints": true
     }
   ]
 }
