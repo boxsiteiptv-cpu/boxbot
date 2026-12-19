@@ -27,8 +27,8 @@ const ALL_FEATURES: PlanFeatures = {
 
 export const PLAN_LABEL: Record<PlanSlug, string> = {
   bronze: "Mensal",
-  prata: "Prata semestral",
-  ouro: "Ouro anual",
+  prata: "Semestral",
+  ouro: "Anual",
 };
 
 export function normalizePlanSlug(slug?: string | null): PlanSlug {

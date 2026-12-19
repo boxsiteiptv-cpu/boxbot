@@ -50,8 +50,8 @@ export const Route = createFileRoute("/entrar")({
 
 const PLAN_LABEL: Record<string, { nome: string; preco: string }> = {
   bronze: { nome: "Mensal", preco: "" },
-  prata: { nome: "Prata semestral", preco: "" },
-  ouro: { nome: "Ouro anual", preco: "" },
+  prata: { nome: "Semestral", preco: "" },
+  ouro: { nome: "Anual", preco: "" },
 };
 
 const emailSchema = z.string().email("E-mail inválido");

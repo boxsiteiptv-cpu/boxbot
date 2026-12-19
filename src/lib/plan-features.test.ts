@@ -7,11 +7,11 @@ describe("disponibilidade do módulo financeiro", () => {
     expect(allowsFinanceiro("bronze")).toBe(true);
   });
 
-  it("libera o financeiro no plano Prata semestral", () => {
+  it("libera o financeiro no plano Semestral", () => {
     expect(allowsFinanceiro("prata")).toBe(true);
   });
 
-  it("libera o financeiro no plano Ouro anual", () => {
+  it("libera o financeiro no plano Anual", () => {
     expect(allowsFinanceiro("ouro")).toBe(true);
   });
 
@@ -21,8 +21,8 @@ describe("disponibilidade do módulo financeiro", () => {
     }
   });
 
-  it("usa somente os nomes Mensal, Prata semestral e Ouro anual", () => {
-    expect(Object.values(PLAN_LABEL)).toEqual(["Mensal", "Prata semestral", "Ouro anual"]);
+  it("usa somente os nomes Mensal, Semestral e Anual", () => {
+    expect(Object.values(PLAN_LABEL)).toEqual(["Mensal", "Semestral", "Anual"]);
     expect(planLabel("bronze")).toBe("Mensal");
   });
 });
