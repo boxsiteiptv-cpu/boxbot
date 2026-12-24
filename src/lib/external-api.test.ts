@@ -2,6 +2,8 @@
 import { expect, it } from 'bun:test';
 import { validateExternalUrl, externalMatches, externalPath, externalSaveSchema } from './external-api';
 import { readExternalQuery, assertExternalMaster } from './external-api.server';
+import { assertExternalTestAccess, testExternalRequest } from './external-api.server';
+import { externalTestSchema } from './external-api';
 const row = { approved: true, url: 'https://api.service.org/clientes', auth_type: 'bearer', header_name: 'X-API-Key', phone_param: 'telefone',
   response_root: 'data', response_phone_path: 'whatsapp', response_fields: [{ label: 'Plano', path: 'plano' }] };
 it('só permite endereços HTTPS públicos, sem credenciais ou parâmetros', () => {
@@ -98,4 +100,45 @@ it('usa instrução apenas sobre campos conferidos, sem permitir confirmação d
   await expect(formatExternalReply('Informe data', 'Vencimento: 2027-01-31', 'vence?', async () => 'Vence em 2027-02-20')).rejects.toThrow('datas');
   await expect(formatExternalReply('Informe data', 'Plano: Mensal', 'plano?', async () => 'x'.repeat(3501))).rejects.toThrow('integral');
   expect(await formatExternalReply('', 'Plano: Mensal', 'plano?', async () => { throw new Error('não deve chamar IA'); })).toBe('Plano: Mensal');
+});
+
+it('testa antes de salvar sem exigir campos ocultos e devolve somente resultado HTTP e JSON', async () => {
+  const data = externalTestSchema.parse({ ...draft, terms: [], fields: [], testPhone: '5511999990000' });
+  const result = await testExternalRequest(data, data.apiKey, async (url, init) => {
+    expect(init.method).toBe('GET'); expect(init.redirect).toBe('manual');
+    expect(url).toBe('https://api.service.org/clientes?telefone=5511999990000');
+    expect(init.headers.Authorization).toBe('Bearer synthetic-key');
+    return Response.json({ data: [{ nome: 'Cliente privado', senha: 'private-password' }] });
+  });
+  expect(result.status).toBe(200); expect(result.bytes).toBeGreaterThan(0);
+  expect(JSON.stringify(result)).not.toContain('Cliente privado');
+  expect(JSON.stringify(result)).not.toContain('private-password');
+  expect(JSON.stringify(result)).not.toContain('synthetic-key');
+  expect(result.message).toContain('Nada foi salvo');
+});
+it('testes mantêm validação GET, chave, parâmetros, JSON e limite de tamanho', async () => {
+  expect(externalTestSchema.safeParse({ ...draft, testPhone: '123' }).success).toBe(false);
+  expect(externalTestSchema.safeParse({ ...draft, testPhone: '5511999990000', httpMethod: 'POST' }).success).toBe(false);
+  expect(externalTestSchema.safeParse({ ...draft, testPhone: '5511999990000', parameters: [draft.parameters[0], draft.parameters[0]] }).success).toBe(false);
+  const data = externalTestSchema.parse({ ...draft, testPhone: '5511999990000' });
+  await expect(testExternalRequest(data, '', async () => { throw new Error('não deve chamar'); })).rejects.toThrow('chave');
+  await expect(testExternalRequest(data, 'synthetic', async () => new Response('private', { status: 403 }))).rejects.toThrow('HTTP 403');
+  await expect(testExternalRequest(data, 'synthetic', async () => new Response('<html>private</html>'))).rejects.toThrow('JSON');
+  await expect(testExternalRequest(data, 'synthetic', async () => new Response('oops', { headers: { 'content-type': 'application/json' } }))).rejects.toThrow('JSON inválido');
+  await expect(testExternalRequest(data, 'synthetic', async () => Response.json('x'.repeat(70000)))).rejects.toThrow('Nada foi cortado');
+});
+it('teste exige acesso à empresa e aprovação exata do endereço ou Master', async () => {
+  const createDb = (member, master, approved) => ({
+    rpc: async (name) => ({ error: null, data: name === 'is_super_admin' ? master : member }),
+    from: () => ({ select: () => ({ eq(name, value) {
+      if (name === 'company_id') expect(value).toBe(draft.companyId);
+      if (name === 'url') expect(value).toBe(draft.url);
+      if (name === 'approved') expect(value).toBe(true);
+      return this;
+    }, limit: async () => ({ error: null, data: approved ? [{ id: 'approved' }] : [] }) }) }),
+  });
+  await expect(assertExternalTestAccess(createDb(false, false, true), draft.companyId, draft.url)).rejects.toThrow('permissão');
+  await expect(assertExternalTestAccess(createDb(true, false, false), draft.companyId, draft.url)).rejects.toThrow('Master');
+  await expect(assertExternalTestAccess(createDb(true, false, true), draft.companyId, draft.url)).resolves.toBeUndefined();
+  await expect(assertExternalTestAccess(createDb(false, true, false), draft.companyId, draft.url)).resolves.toBeUndefined();
 });

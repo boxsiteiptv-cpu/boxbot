@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { externalMatches, externalPath, validateExternalUrl, externalHeaderSchema, externalParameterSchema } from './external-api';
+import { externalMatches, externalPath, validateExternalUrl, externalHeaderSchema, externalParameterSchema, type ExternalTestDraft } from './external-api';
+import { assertExternalCompanyAccess } from './external-api-credentials.server';
 import { decryptExternalKey } from './external-api-credentials.server';
 import { sameExternalPhone, verifiedExternalPhone } from './external-api';
 
@@ -14,7 +15,8 @@ export async function assertExternalMaster(db: SupabaseClient<Database>) {
   const { data, error } = await db.rpc('is_super_admin');
   if (error || !data) throw new Error('Somente o Master pode aprovar um endereço externo.');
 }
-export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
+type RequestConnection = Pick<Connection, 'approved' | 'url' | 'parameters' | 'phone_param' | 'extra_headers' | 'header_name' | 'auth_type'>;
+export async function fetchExternalJson(connection: RequestConnection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
   if (!connection.approved) throw new Error('Este endereço aguarda aprovação do Master.');
   if (!validateExternalUrl(connection.url) || !/^\d{10,15}$/.test(phone)) throw new Error('Endereço ou WhatsApp inválido.');
   const parameters = externalParameterSchema.array().parse(connection.parameters ?? []);
@@ -56,6 +58,31 @@ export async function readExternalQuery(connection: Connection, apiKey: string, 
   for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
   let body: unknown;
   try { body = JSON.parse(new TextDecoder().decode(buffer)); } catch { throw new Error('A API retornou JSON inválido.'); }
+  return { body, status: response.status, bytes: size };
+}
+
+export async function assertExternalTestAccess(db: SupabaseClient<Database>, companyId: string, url: string) {
+  await assertExternalCompanyAccess(db, companyId);
+  const master = await db.rpc('is_super_admin');
+  if (master.error) throw new Error('Não foi possível verificar a permissão de teste.');
+  if (master.data) return;
+  const { data, error } = await db.from('external_api_connections').select('id')
+    .eq('company_id', companyId).eq('url', url).eq('approved', true).limit(1);
+  if (error || !data?.length) throw new Error('Peça ao Master para testar este endereço novo ou aprová-lo antes do teste.');
+}
+
+/** Only transport metadata leaves this test; never customer data or credentials. */
+export async function testExternalRequest(data: ExternalTestDraft, apiKey: string, fetcher: typeof fetch = fetch) {
+  if (data.authType !== 'none' && !apiKey) throw new Error('Informe a chave para testar esta consulta.');
+  const result = await fetchExternalJson({ approved: true, url: data.url, auth_type: data.authType,
+    header_name: data.headerName, phone_param: data.parameters.find((p) => p.source === 'phone')?.name ?? 'telefone',
+    parameters: data.parameters, extra_headers: data.extraHeaders }, apiKey, data.testPhone, fetcher);
+  return { ok: true, status: result.status, bytes: result.bytes,
+    message: `Consulta respondeu com JSON válido (HTTP ${result.status}, ${result.bytes} bytes). Nada foi salvo. Este teste não valida a resposta do agente.` };
+}
+
+export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
+  const { body } = await fetchExternalJson(connection, apiKey, phone, fetcher);
   const root = externalPath(body, connection.response_root);
   const rows = Array.isArray(root) ? root : root && typeof root === 'object' ? [root] : [];
   const matches = rows.filter((row) => sameExternalPhone(externalPath(row, connection.response_phone_path), phone));

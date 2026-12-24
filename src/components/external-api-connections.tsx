@@ -9,8 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { listExternalConnections, saveExternalConnection, approveExternalConnection, deleteExternalConnection } from '@/lib/external-api.functions';
-import { externalSaveSchema, externalFunctionName, externalParameterSchema, externalHeaderSchema, type ExternalDraft } from '@/lib/external-api';
+import { listExternalConnections, saveExternalConnection, approveExternalConnection, deleteExternalConnection, testExternalConnection } from '@/lib/external-api.functions';
+import { externalSaveSchema, externalTestSchema, externalFunctionName, externalParameterSchema, externalHeaderSchema, type ExternalDraft } from '@/lib/external-api';
 
 const empty = (companyId: string): ExternalDraft => ({ companyId, nome: '', url: '', apiKey: '', authType: 'bearer', headerName: 'X-API-Key',
   functionName: '', description: '', httpMethod: 'GET', aiInstruction: '', extraHeaders: [], parameters: [{ name: 'telefone', type: 'string', description: 'WhatsApp do cliente com DDI e DDD, apenas dígitos', required: true, source: 'phone', value: '' }], terms: [], phoneParam: 'telefone', responseRoot: 'data', phonePath: 'whatsapp', fields: [] });
@@ -26,12 +26,19 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
   const [draft, setDraft] = useState<ExternalDraft>(() => empty(companyId));
   const [termsText, setTermsText] = useState('');
   const [fieldsText, setFieldsText] = useState('');
+  const [testPhone, setTestPhone] = useState('');
   const [confirmation, setConfirmation] = useState<{ id: string; url: string; action: 'approve' | 'delete' } | null>(null);
   const queryClient = useQueryClient();
   const listFn = useServerFn(listExternalConnections);
   const saveFn = useServerFn(saveExternalConnection);
   const approveFn = useServerFn(approveExternalConnection);
   const deleteFn = useServerFn(deleteExternalConnection);
+  const testFn = useServerFn(testExternalConnection);
+  const test = useMutation({ mutationFn: async () => {
+    const parsed = externalTestSchema.safeParse({ ...draft, testPhone });
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Confira os dados para teste.');
+    return testFn({ data: parsed.data });
+  } });
   const queryKey = ['external-api-connections', companyId];
   const query = useQuery({ queryKey, queryFn: () => listFn({ data: { companyId } }), retry: false });
   const invalidate = () => queryClient.invalidateQueries({ queryKey });
@@ -49,7 +56,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
     const data = { companyId, id: confirmation.id, url: confirmation.url };
     return confirmation.action === 'approve' ? approveFn({ data }) : deleteFn({ data });
   }, onSuccess: async () => { setConfirmation(null); await invalidate(); }, onError: (error) => toast.error(err(error)) });
-  function add() { setDraft(empty(companyId)); setTermsText(''); setFieldsText(''); setOpen(true); }
+  function add() { setDraft(empty(companyId)); setTermsText(''); setFieldsText(''); setTestPhone(''); test.reset(); setOpen(true); }
   return <div className="space-y-4">
     <Card className="p-5 space-y-3"><h2 className="font-semibold">APIs externas</h2>
       <p className="text-sm text-muted-foreground">Qualquer empresa pode cadastrar sua própria API REST de consulta. Informe o endereço HTTPS e a chave do serviço, sem compartilhar com outras empresas.</p>
@@ -61,6 +68,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
         <div className="flex flex-wrap justify-between gap-2"><strong>{row.nome}</strong><span className="text-xs text-muted-foreground">{row.approved ? 'Endereço aprovado' : 'Aguardando aprovação do Master'}</span></div>
         <p className="text-xs break-all text-muted-foreground">{row.url}</p><p className="text-sm">Quando consultar: {row.trigger_terms.join(', ')}</p>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => {
+          setTestPhone(''); test.reset();
           setDraft({ companyId, id: row.id, nome: row.nome, url: row.url, apiKey: '', authType: row.auth_type as ExternalDraft['authType'], headerName: row.header_name,
             terms: row.trigger_terms, phoneParam: row.phone_param, responseRoot: row.response_root, phonePath: row.response_phone_path,
             functionName: row.function_name, description: row.description, httpMethod: 'GET', aiInstruction: row.ai_instruction, parameters: externalParameterSchema.array().parse(row.parameters), extraHeaders: externalHeaderSchema.array().parse(row.extra_headers), fields: row.response_fields as unknown as ExternalDraft['fields'] });
@@ -94,7 +102,15 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
         <section className="space-y-3"><h3 className="font-medium">Headers</h3>{draft.extraHeaders.map((header, index) => <Card key={index} className="p-3 space-y-2"><Label htmlFor={`header-name-${index}`}>Nome do header {index + 1}</Label><Input id={`header-name-${index}`} value={header.name} onChange={(e) => setDraft({ ...draft, extraHeaders: draft.extraHeaders.map((h, i) => i === index ? { ...h, name: e.target.value } : h) })} /><Label htmlFor={`header-value-${index}`}>Valor do header {index + 1}</Label><Input id={`header-value-${index}`} value={header.value} onChange={(e) => setDraft({ ...draft, extraHeaders: draft.extraHeaders.map((h, i) => i === index ? { ...h, value: e.target.value } : h) })} /><Button type="button" variant="outline" onClick={() => setDraft({ ...draft, extraHeaders: draft.extraHeaders.filter((_, i) => i !== index) })}>Remover header {index + 1}</Button></Card>)}<Button type="button" variant="outline" disabled={draft.extraHeaders.length >= 10} onClick={() => setDraft({ ...draft, extraHeaders: [...draft.extraHeaders, { name: '', value: '' }] })}>+ Header</Button><p className="text-xs text-muted-foreground">Somente valores não secretos, como X-Device-Id. Coloque chaves apenas em Authorization.</p></section>
         <div><Label htmlFor="external-instruction">Instrução para IA</Label><Textarea id="external-instruction" value={draft.aiInstruction} onChange={(e) => setDraft({ ...draft, aiInstruction: e.target.value })} /><p className="text-xs text-muted-foreground">Orienta a resposta usando somente campos conferidos. Não altera dados, libera conteúdo ou confirma pagamentos. Se vazia, envia diretamente os campos selecionados.</p></div>
         <p className="text-xs text-muted-foreground">Até 20 consultas por empresa. Resposta até 64 KB e envio até 3.500 caracteres; valores maiores são recusados, nunca cortados.</p>
-        <DialogFooter><Button type="button" variant="outline" onClick={() => { setDraft(empty(companyId)); setOpen(false); }}>Cancelar</Button><Button type="submit" disabled={save.isPending}>Salvar consulta</Button></DialogFooter>
+        <section className="space-y-2 rounded-lg border p-3"><h3 className="font-medium">Teste antes de salvar</h3>
+          <Label htmlFor="external-test-phone">WhatsApp para teste</Label><Input id="external-test-phone" inputMode="numeric" value={testPhone} onChange={(e) => { setTestPhone(e.target.value); test.reset(); }} placeholder="DDI + DDD + número, somente dígitos" />
+          <p className="text-xs text-muted-foreground">Ao testar, você autoriza enviar este número e a chave ao endereço informado. O teste faz somente GET, não salva, não envia mensagens e não mostra dados de clientes. Endereços novos precisam ser testados pelo Master.</p>
+          <Button type="button" variant="outline" disabled={test.isPending || save.isPending} onClick={() => test.mutate()}>{test.isPending ? 'Testando consulta…' : 'Testar consulta'}</Button>
+          {test.isPending && <p role="status" className="text-sm">Aguardando a resposta da API…</p>}
+          {test.isError && <p role="alert" className="text-sm text-destructive">{err(test.error)}</p>}
+          {test.isSuccess && <p role="status" className="text-sm">Resultado do último teste: {test.data.message}</p>}
+        </section>
+        <DialogFooter><Button type="button" variant="outline" onClick={() => { setDraft(empty(companyId)); setOpen(false); }}>Cancelar</Button><Button type="submit" disabled={save.isPending || test.isPending}>Salvar consulta</Button></DialogFooter>
       </form>
     </DialogContent></Dialog>
     <Dialog open={!!confirmation} onOpenChange={(value) => { if (!value) setConfirmation(null); }}><DialogContent><DialogHeader><DialogTitle>{confirmation?.action === 'approve' ? 'Aprovar este endereço?' : 'Excluir esta consulta?'}</DialogTitle><DialogDescription>{confirmation?.action === 'approve' ? 'Aprove somente serviços públicos e confiáveis. A chave desta empresa e o WhatsApp do cliente serão enviados a este endereço, nunca a redirecionamentos.' : 'Somente esta consulta da empresa aberta será removida.'}</DialogDescription></DialogHeader><p className="break-all text-sm">{confirmation?.url}</p><DialogFooter><Button variant="outline" onClick={() => setConfirmation(null)}>Cancelar</Button><Button disabled={confirm.isPending} onClick={() => confirm.mutate()}>Confirmar</Button></DialogFooter></DialogContent></Dialog>

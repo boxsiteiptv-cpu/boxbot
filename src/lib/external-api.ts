@@ -43,6 +43,17 @@ export const externalSaveSchema = z.object({
   if (new Set(data.extraHeaders.map(h => h.name.toLowerCase())).size !== data.extraHeaders.length || data.extraHeaders.some(h => h.name.toLowerCase() === data.headerName.toLowerCase() && data.authType !== 'none')) ctx.addIssue({ code: 'custom', message: 'Cabeçalho repetido ou reservado para autenticação.' });
 });
 export type ExternalDraft = z.infer<typeof externalSaveSchema>;
+export const externalTestSchema = externalSaveSchema.innerType().pick({
+  companyId: true, id: true, url: true, apiKey: true, authType: true, headerName: true,
+  httpMethod: true, parameters: true, extraHeaders: true,
+}).extend({ testPhone: z.string().trim().regex(/^\d{10,15}$/, 'Informe o WhatsApp para teste com DDI e DDD, somente dígitos.') })
+  .superRefine((data, ctx) => {
+    const phoneParam = data.parameters.find((p) => p.source === 'phone')?.name ?? 'telefone';
+    const checked = externalSaveSchema.safeParse({ ...data, nome: 'Teste', terms: ['teste'], phoneParam,
+      responseRoot: '', phonePath: 'whatsapp', fields: [{ label: 'Teste', path: 'whatsapp' }] });
+    if (!checked.success) for (const issue of checked.error.issues) ctx.addIssue(issue);
+  });
+export type ExternalTestDraft = z.infer<typeof externalTestSchema>;
 export function externalMatches(terms: string[], text: string) {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return terms.some((term) => normalize(text).includes(normalize(term)));

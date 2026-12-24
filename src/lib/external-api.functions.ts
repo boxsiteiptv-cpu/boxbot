@@ -1,7 +1,26 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { externalIdentitySchema, externalSaveSchema } from './external-api';
+import { externalIdentitySchema, externalSaveSchema, externalTestSchema } from './external-api';
+
+export const testExternalConnection = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => externalTestSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    const { assertExternalTestAccess, testExternalRequest, externalEncryptionSecret } = await import('./external-api.server');
+    await assertExternalTestAccess(context.supabase, data.companyId, data.url);
+    let apiKey = data.apiKey;
+    if (!apiKey && data.id && data.authType !== 'none') {
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { data: existing, error } = await supabaseAdmin.from('external_api_connections')
+        .select('key_ciphertext').eq('id', data.id).eq('company_id', data.companyId).eq('url', data.url).single();
+      if (error || !existing) throw new Error('Informe a chave novamente para testar um endereço diferente.');
+      if (existing.key_ciphertext) {
+        const { decryptExternalKey } = await import('./external-api-credentials.server');
+        apiKey = await decryptExternalKey(existing.key_ciphertext, `${data.companyId}:${data.id}`, externalEncryptionSecret());
+      }
+    }
+    return testExternalRequest(data, apiKey);
+  });
 
 export const listExternalConnections = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))

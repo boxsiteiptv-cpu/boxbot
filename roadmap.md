@@ -61,3 +61,4 @@
 
 - [x] Incluir campos de função, método GET, descrição, URL dinâmica, parâmetros, autenticação, cabeçalhos e instrução da IA; 128 testes passaram, salvar/reabrir/excluir conferidos em conexão temporária e resposta da IA testada com assinatura fictícia.
 - [x] Retirar somente da tela os campos de disparo, formato da API e campos de resposta, preservando regras atuais; formulário conferido no navegador sem alterar conexões.
+- [x] Adicionar botão para testar consulta antes de salvar, sem persistir chave ou dados e mantendo aprovação de endereço e acesso por empresa; 17 testes da integração passaram e avisos conferidos na tela sem chamar API externa real.
