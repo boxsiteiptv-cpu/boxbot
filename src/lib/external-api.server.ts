@@ -43,7 +43,14 @@ export async function fetchExternalJson(connection: RequestConnection, apiKey: s
   let response: Response;
   try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(12000) }); }
   catch (cause) { console.warn('[external-api] unreachable', cause instanceof Error ? `${cause.name}: ${cause.message.slice(0, 200)}` : 'unknown'); throw new Error('Não consegui alcançar a API externa. Confira o endereço e a disponibilidade do serviço.'); }
-  if (!response.ok) { await response.body?.cancel(); throw new Error(`A API externa recusou a consulta (HTTP ${response.status}). Confira chave, assinatura e permissões no serviço.`); }
+  if (!response.ok) {
+    const isJson = /json/i.test(response.headers.get('content-type') ?? '');
+    await response.body?.cancel();
+    console.warn('[external-api] refused', response.status, isJson ? 'api' : 'firewall');
+    throw new Error(isJson
+      ? `A API externa recusou a consulta (HTTP ${response.status}). Confira chave, assinatura, permissões e limite de dispositivos no serviço.`
+      : `A proteção do serviço bloqueou a consulta antes de chegar à API (HTTP ${response.status}). A chave não foi avaliada; peça ao serviço a liberação de acessos vindos de servidor.`);
+  }
   if (!/application\/(?:[a-z0-9.+-]*\+)?json/i.test(response.headers.get('content-type') ?? '')) throw new Error('A API não retornou JSON. Confira a documentação do serviço.');
   const reader = response.body?.getReader();
   if (!reader) throw new Error('A API retornou uma resposta vazia.');
