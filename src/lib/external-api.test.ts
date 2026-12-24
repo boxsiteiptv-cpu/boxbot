@@ -60,3 +60,42 @@ it('reconhece WhatsApp verificado e números brasileiros sem DDI, sem aceitar ou
   expect(sameExternalPhone('11999990000', '5511999990000')).toBe(true);
   expect(sameExternalPhone('11988880000', '5511999990000')).toBe(false);
 });
+
+import { externalFunctionName, externalHeaderSchema } from './external-api';
+const draft = { companyId: '11111111-1111-4111-8111-111111111111', nome: 'Consulta', functionName: 'consultar_assinatura', description: 'Consulta por WhatsApp', httpMethod: 'GET', aiInstruction: 'Informe vencimento sem inventar datas.', url: 'https://api.service.org/clientes?telefone={telefone}', apiKey: 'Bearer synthetic-key', authType: 'header', headerName: 'Authorization', terms: ['vencimento'], phoneParam: 'telefone', responseRoot: 'data', phonePath: 'whatsapp', fields: [{ label: 'Plano', path: 'plano' }], parameters: [{ name: 'telefone', type: 'string', description: 'Telefone com DDI', required: true, source: 'phone', value: '' }], extraHeaders: [{ name: 'X-Device-Id', value: 'synthetic-device' }] };
+it('converte nome de função e guarda os campos do exemplo sem integração específica', () => {
+  expect(externalFunctionName('Consultar Assinatura')).toBe('consultar_assinatura');
+  const parsed = externalSaveSchema.parse(draft);
+  expect(parsed.functionName).toBe('consultar_assinatura');
+  expect(parsed.extraHeaders).toEqual(draft.extraHeaders);
+  expect(parsed.parameters).toEqual(draft.parameters);
+  expect(parsed.aiInstruction).toBe(draft.aiInstruction);
+  expect(externalSaveSchema.safeParse({ ...draft, httpMethod: 'POST' }).success).toBe(false);
+});
+it('expande URL dinâmica pelo WhatsApp verificado e envia autorização e headers configurados', async () => {
+  const reply = await readExternalQuery({ ...row, url: draft.url, auth_type: 'header', header_name: 'Authorization', extra_headers: draft.extraHeaders, parameters: draft.parameters }, draft.apiKey, '5511999990000', async (url, init) => {
+    expect(url).toBe('https://api.service.org/clientes?telefone=5511999990000');
+    expect(init.headers.Authorization).toBe('Bearer synthetic-key');
+    expect(init.headers['X-Device-Id']).toBe('synthetic-device');
+    return Response.json({ data: [{ whatsapp: '5511999990000', plano: 'Mensal' }] });
+  });
+  expect(reply).toBe('Plano: Mensal');
+});
+it('recusa headers secretos ou perigosos, parâmetros duplicados e telefone sem verificação', () => {
+  for (const name of ['Authorization', 'Cookie', 'Host', 'X-API-Key']) expect(externalHeaderSchema.safeParse({ name, value: 'synthetic' }).success).toBe(false);
+  expect(externalSaveSchema.safeParse({ ...draft, parameters: [draft.parameters[0], draft.parameters[0]] }).success).toBe(false);
+  expect(externalSaveSchema.safeParse({ ...draft, parameters: [{ ...draft.parameters[0], source: 'fixed', value: '5511988880000' }] }).success).toBe(false);
+  expect(externalSaveSchema.safeParse({ ...draft, url: 'https://api.service.org/clientes?telefone={outro}' }).success).toBe(false);
+});
+import { buildExternalInstruction, formatExternalReply } from './external-api-instruction.server';
+it('usa instrução apenas sobre campos conferidos, sem permitir confirmação de pagamento', async () => {
+  const reply = await formatExternalReply('Informe vencimento', 'Vencimento: 2027-01-31', 'qual meu vencimento?', async (system, input) => {
+    expect(system).toContain('Informe vencimento'); expect(system).toContain('não confirme pagamentos');
+    expect(JSON.parse(input).campos_verificados).toBe('Vencimento: 2027-01-31');
+    return 'Seu vencimento é 2027-01-31.';
+  });
+  expect(reply).toBe('Seu vencimento é 2027-01-31.');
+  await expect(formatExternalReply('Informe data', 'Vencimento: 2027-01-31', 'vence?', async () => 'Vence em 2027-02-20')).rejects.toThrow('datas');
+  await expect(formatExternalReply('Informe data', 'Plano: Mensal', 'plano?', async () => 'x'.repeat(3501))).rejects.toThrow('integral');
+  expect(await formatExternalReply('', 'Plano: Mensal', 'plano?', async () => { throw new Error('não deve chamar IA'); })).toBe('Plano: Mensal');
+});

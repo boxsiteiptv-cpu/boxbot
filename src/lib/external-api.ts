@@ -7,16 +7,26 @@ export function validateExternalUrl(value: string) {
     const url = new URL(value);
     const host = url.hostname.toLowerCase();
     return url.protocol === 'https:' && !url.username && !url.password && (!url.port || url.port === '443') &&
-      !url.search && !url.hash && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) && !/^\d+(\.\d+)+$/.test(host) &&
+      (!url.search || [...url.searchParams].every(([key, value]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && /^\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(value))) && !url.hash && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) && !/^\d+(\.\d+)+$/.test(host) &&
       !/(^|\.)(localhost|local|internal|test|invalid|example)$/.test(host);
   } catch { return false; }
 }
+export const externalHeaderSchema = z.object({
+  name: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,63}$/).refine((name) => !/^(host|cookie|set-cookie|content-length|connection|proxy-authorization|authorization|x-forwarded-for)$/i.test(name) && !/(key|token|secret|password|credential)/i.test(name), "Use autenticação para chaves; este cabeçalho não é permitido."),
+  value: z.string().min(1).max(512).regex(/^[\x20-\x7e]+$/, "Cabeçalho inválido."),
+});
+export const externalParameterSchema = z.object({ name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/), type: z.enum(['string', 'number', 'boolean']), description: z.string().max(500), required: z.boolean(), source: z.enum(['phone', 'fixed']), value: z.string().max(200).default('') });
+export function externalFunctionName(value: string) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
 export const externalIdentitySchema = z.object({ companyId: z.string().uuid(), id: z.string().uuid() });
 export const externalSaveSchema = z.object({
   companyId: z.string().uuid(), id: z.string().uuid().optional(), nome: z.string().trim().min(1).max(80),
-  url: z.string().max(2048).refine(validateExternalUrl, "Use um endereço HTTPS público, sem chave, parâmetros ou dados pessoais na URL."),
-  apiKey: z.string().max(8192, "Chave maior que 8.192 caracteres; nada foi cortado.").refine((value) => !/\s/.test(value), "A chave não pode conter espaços.")
-    .refine((value) => /^[\x21-\x7e]*$/.test(value), "A chave contém caracteres inválidos (acentos, símbolos ou pontinhos de chave oculta). Copie a chave completa no serviço e cole novamente."),
+  functionName: z.string().max(80).regex(/^(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)*)?$/, 'Use um nome de função em snake_case.').default(''),
+  description: z.string().max(2000).default(''), httpMethod: z.literal('GET').default('GET'),
+  parameters: z.array(externalParameterSchema).max(10).default([]), extraHeaders: z.array(externalHeaderSchema).max(10).default([]),
+  aiInstruction: z.string().max(6000).default(''),
+  url: z.string().max(2048).refine(validateExternalUrl, "Use HTTPS público e somente parâmetros dinâmicos como {telefone}, sem chaves ou dados pessoais."),
+  apiKey: z.string().max(8192, "Chave maior que 8.192 caracteres; nada foi cortado.").refine((value) => !/[\r\n]/.test(value), "A chave não pode conter quebras de linha.")
+    .refine((value) => /^[\x20-\x7e]*$/.test(value), "A chave contém caracteres inválidos (acentos, símbolos ou pontinhos de chave oculta). Copie a chave completa no serviço e cole novamente."),
   authType: z.enum(['bearer', 'header', 'none']), headerName: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,63}$/)
     .refine((value) => !['host','cookie','set-cookie','content-length','connection','proxy-authorization','x-forwarded-for'].includes(value.toLowerCase()), "Cabeçalho não permitido."),
   terms: z.array(z.string().trim().min(2).max(80)).min(1).max(15),
@@ -24,6 +34,13 @@ export const externalSaveSchema = z.object({
   phonePath: path.refine((value) => !!value, "Informe o campo de telefone."),
   fields: z.array(z.object({ label: z.string().trim().min(1).max(60), path: path.refine((value) => !!value, "Informe o campo.") }))
     .min(1).max(10).refine((fields) => fields.every((field) => !/(senha|password|token|secret|api.?key|authorization|credential)/i.test(field.path)), "Acessos e chaves não podem ser expostos por consultas genéricas."),
+ }).superRefine((data, ctx) => {
+  const names = data.parameters.map(p => p.name);
+  if (new Set(names).size !== names.length) ctx.addIssue({ code: 'custom', message: 'Parâmetros repetidos.' });
+  if (data.parameters.length && !data.parameters.some(p => p.source === 'phone' && p.name === data.phoneParam && p.type === 'string' && p.required)) ctx.addIssue({ code: 'custom', message: 'Inclua o parâmetro obrigatório de WhatsApp, tipo string, com origem WhatsApp verificado.' });
+  for (const p of data.parameters) if (p.source === 'fixed' && ((p.required && !p.value) || (p.value && p.type === 'number' && !Number.isFinite(Number(p.value))) || (p.value && p.type === 'boolean' && !['true','false'].includes(p.value)))) ctx.addIssue({ code: 'custom', message: 'Confira o valor fixo e o tipo do parâmetro.' });
+  for (const name of [...data.url.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map(m => m[1])) if (name !== data.phoneParam && !names.includes(name!)) ctx.addIssue({ code: 'custom', message: 'Cadastre todos os parâmetros usados na URL.' });
+  if (new Set(data.extraHeaders.map(h => h.name.toLowerCase())).size !== data.extraHeaders.length || data.extraHeaders.some(h => h.name.toLowerCase() === data.headerName.toLowerCase() && data.authType !== 'none')) ctx.addIssue({ code: 'custom', message: 'Cabeçalho repetido ou reservado para autenticação.' });
 });
 export type ExternalDraft = z.infer<typeof externalSaveSchema>;
 export function externalMatches(terms: string[], text: string) {

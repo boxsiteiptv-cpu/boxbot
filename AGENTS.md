@@ -15,3 +15,5 @@
 - Keep generic external API encryption and company authorization in external-api-credentials.server.ts, independent of any named provider; this preserves tenant isolation without coupling generic connections to retired integrations.
 
 - External REST queries use company-encrypted keys, GET-only approved exact endpoints, verified WhatsApp matching and explicit response fields; this limits tenant data disclosure and arbitrary outbound requests. Protected sends store only hashed echoes, not customer credentials.
+
+- External API response instructions use the Gateway SDK on verified selected fields only, never raw provider bodies or credentials; this keeps optional AI wording separate from customer authorization and external actions.

@@ -155,6 +155,20 @@
       "when": 1797646049444,
       "tag": "0021_company_external_api_queries",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798077343271,
+      "tag": "0022_external_api_function_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798077579154,
+      "tag": "0023_external_api_function_metadata_read",
+      "breakpoints": true
     }
   ]
 }

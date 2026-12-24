@@ -1183,14 +1183,20 @@ export type Database = {
       }
       external_api_connections: {
         Row: {
+          ai_instruction: string
           approved: boolean
           auth_type: string
           company_id: string
           created_at: string
+          description: string
+          extra_headers: NonNullable<Json>
+          function_name: string
           header_name: string
+          http_method: string
           id: string
           key_ciphertext: string | null
           nome: string
+          parameters: NonNullable<Json>
           phone_param: string
           response_fields: NonNullable<Json>
           response_phone_path: string
@@ -1201,14 +1207,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_instruction?: string
           approved?: boolean
           auth_type: string
           company_id: string
           created_at?: string
+          description?: string
+          extra_headers?: NonNullable<Json>
+          function_name?: string
           header_name?: string
+          http_method?: string
           id?: string
           key_ciphertext?: string | null
           nome: string
+          parameters?: NonNullable<Json>
           phone_param: string
           response_fields: NonNullable<Json>
           response_phone_path: string
@@ -1218,14 +1230,20 @@ export type Database = {
           url: string
         }
         Update: {
+          ai_instruction?: string
           approved?: boolean
           auth_type?: string
           company_id?: string
           created_at?: string
+          description?: string
+          extra_headers?: NonNullable<Json>
+          function_name?: string
           header_name?: string
+          http_method?: string
           id?: string
           key_ciphertext?: string | null
           nome?: string
+          parameters?: NonNullable<Json>
           phone_param?: string
           response_fields?: NonNullable<Json>
           response_phone_path?: string

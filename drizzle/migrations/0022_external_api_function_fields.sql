@@ -1,0 +1,2 @@
+ALTER TABLE public.external_api_connections ADD COLUMN function_name text NOT NULL DEFAULT '', ADD COLUMN description text NOT NULL DEFAULT '', ADD COLUMN http_method text NOT NULL DEFAULT 'GET', ADD COLUMN parameters jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN extra_headers jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN ai_instruction text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.external_api_connections.extra_headers IS 'Non-secret fixed headers only; API credentials remain encrypted in key_ciphertext.';

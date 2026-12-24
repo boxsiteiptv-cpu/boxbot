@@ -9,7 +9,7 @@ export const listExternalConnections = createServerFn({ method: 'POST' }).middle
     const { assertExternalCompanyAccess } = await import('./external-api-credentials.server');
     await assertExternalCompanyAccess(context.supabase, data.companyId);
     const { data: rows, error } = await context.supabase.from('external_api_connections')
-      .select('id,company_id,nome,url,auth_type,header_name,trigger_terms,phone_param,response_root,response_phone_path,response_fields,approved,created_at,updated_at')
+      .select('id,company_id,nome,url,auth_type,header_name,trigger_terms,phone_param,response_root,response_phone_path,response_fields,function_name,description,http_method,parameters,extra_headers,ai_instruction,approved,created_at,updated_at')
       .eq('company_id', data.companyId).order('created_at', { ascending: false }).limit(20);
     if (error) throw new Error('Não foi possível carregar as conexões externas.');
     return rows ?? [];
@@ -37,11 +37,11 @@ export const saveExternalConnection = createServerFn({ method: 'POST' }).middlew
     if (data.authType === 'none') ciphertext = null;
     const payload = { id, company_id: data.companyId, nome: data.nome, url: data.url, auth_type: data.authType,
       header_name: data.headerName, key_ciphertext: ciphertext, trigger_terms: data.terms, phone_param: data.phoneParam,
-      response_root: data.responseRoot, response_phone_path: data.phonePath, response_fields: data.fields, approved: false, updated_at: new Date().toISOString() };
+      response_root: data.responseRoot, response_phone_path: data.phonePath, response_fields: data.fields, function_name: data.functionName, description: data.description, http_method: data.httpMethod, parameters: data.parameters, extra_headers: data.extraHeaders, ai_instruction: data.aiInstruction, approved: false, updated_at: new Date().toISOString() };
     const { error } = data.id ? await supabaseAdmin.from('external_api_connections').update(payload).eq('id', id).eq('company_id', data.companyId)
       : await supabaseAdmin.from('external_api_connections').insert(payload);
     if (error) throw new Error('Não foi possível guardar a conexão.');
-    return { ok: true };
+    return { ok: true, id };
   });
 export const approveExternalConnection = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => externalIdentitySchema.extend({ url: z.string() }).parse(input))

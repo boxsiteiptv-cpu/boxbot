@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { externalMatches, externalPath, validateExternalUrl } from './external-api';
+import { externalMatches, externalPath, validateExternalUrl, externalHeaderSchema, externalParameterSchema } from './external-api';
 import { decryptExternalKey } from './external-api-credentials.server';
 import { sameExternalPhone, verifiedExternalPhone } from './external-api';
 
@@ -17,10 +17,26 @@ export async function assertExternalMaster(db: SupabaseClient<Database>) {
 export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
   if (!connection.approved) throw new Error('Este endereço aguarda aprovação do Master.');
   if (!validateExternalUrl(connection.url) || !/^\d{10,15}$/.test(phone)) throw new Error('Endereço ou WhatsApp inválido.');
-  const url = new URL(connection.url);
-  url.searchParams.set(connection.phone_param, phone);
+  const parameters = externalParameterSchema.array().parse(connection.parameters ?? []);
+  const values: Record<string, string> = { [connection.phone_param]: phone };
+  for (const parameter of parameters) {
+    if (parameter.name === connection.phone_param && parameter.source !== 'phone') throw new Error('O parâmetro de WhatsApp deve usar o remetente verificado.');
+    const value = parameter.source === 'phone' ? phone : parameter.value;
+    if (parameter.required && !value) throw new Error('Parâmetro obrigatório não configurado.');
+    if (value) values[parameter.name] = value;
+  }
+  const expanded = connection.url.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
+    if (!values[name]) throw new Error('Parâmetro da URL não configurado.');
+    return encodeURIComponent(values[name]);
+  });
+  const url = new URL(expanded);
+  for (const [name, value] of Object.entries(values)) if (!connection.url.includes(`{${name}}`)) url.searchParams.set(name, value);
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (connection.auth_type === 'bearer') headers['Authorization'] = `Bearer ${apiKey}`;
+  for (const header of externalHeaderSchema.array().parse(connection.extra_headers ?? [])) {
+    if (header.name.toLowerCase() === connection.header_name.toLowerCase() && connection.auth_type !== 'none') throw new Error('Cabeçalho reservado para autenticação.');
+    headers[header.name] = header.value;
+  }
+  if (connection.auth_type === 'bearer') headers['Authorization'] = `Bearer ${apiKey.replace(/^Bearer\s+/i, "")}`;
   else if (connection.auth_type === 'header') headers[connection.header_name] = apiKey;
   let response: Response;
   try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(12000) }); }
@@ -70,7 +86,9 @@ export async function getExternalWhatsappReply(db: SupabaseClient<Database>, com
   try {
     const apiKey = connection.key_ciphertext ? await decryptExternalKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
     const reply = await readExternalQuery(connection, apiKey, phone);
-    return { parts: [reply], target: phone, access: false };
+    const { formatExternalReply } = await import('./external-api-instruction.server');
+    const formatted = await formatExternalReply(connection.ai_instruction, reply, text);
+    return { parts: [formatted], target: phone, access: false };
   } catch (error) {
     return { parts: [error instanceof Error ? error.message : 'Não consegui consultar a API externa.'], target: phone, access: false };
   }

@@ -1,0 +1,1 @@
+GRANT SELECT (function_name, description, http_method, parameters, extra_headers, ai_instruction) ON public.external_api_connections TO authenticated;
