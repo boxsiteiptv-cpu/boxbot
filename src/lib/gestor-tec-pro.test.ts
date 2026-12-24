@@ -66,6 +66,9 @@ describe("consulta e envio de acesso", () => {
     expect(verifiedGestorPhone({ remoteJid: "123456789012345@lid" })).toBeNull();
     expect(sameGestorPhone("+55 (11) 99999-0000", "5511999990000")).toBe(true);
     expect(sameGestorPhone("5511988880000", "5511999990000")).toBe(false);
+    expect(sameGestorPhone("11999990000", "5511999990000")).toBe(true);
+    expect(sameGestorPhone("11988880000", "5511999990000")).toBe(false);
+    expect(sameGestorPhone("999990000", "5511999990000")).toBe(false);
   });
   it("não consulta detalhe de cliente pertencente a outro número", async () => {
     let calls = 0;

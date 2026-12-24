@@ -40,5 +40,8 @@ export function verifiedGestorPhone(key: { remoteJid?: unknown; remoteJidAlt?: u
   return null;
 }
 export function sameGestorPhone(registered: unknown, sender: string): boolean {
-  return typeof registered === "string" && registered.replace(/\D/g, "") === sender && /^\d{10,15}$/.test(sender);
+  if (typeof registered !== "string" || !/^\d{10,15}$/.test(sender)) return false;
+  const digits = registered.replace(/\D/g, "");
+  // The gestor stores some Brazilian numbers without the country code (DDD + number only).
+  return digits === sender || (/^\d{10,11}$/.test(digits) && `55${digits}` === sender);
 }
