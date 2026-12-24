@@ -21,7 +21,7 @@ const err = (error: unknown) => {
   return error.message;
 };
 
-export function ExternalApiConnections({ companyId, isMaster }: { companyId: string; isMaster: boolean }) {
+export function ExternalApiConnections({ companyId }: { companyId: string; isMaster: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<ExternalDraft>(() => empty(companyId));
   const [termsText, setTermsText] = useState('');
@@ -50,7 +50,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
     const parsed = externalSaveSchema.safeParse({ ...draft, terms: termsText.split(',').map((term) => term.trim()).filter(Boolean), fields });
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Confira os campos.');
     return saveFn({ data: parsed.data });
-  }, onSuccess: async () => { setDraft(empty(companyId)); setOpen(false); toast.success('Consulta salva. O endereço aguarda aprovação do Master.'); await invalidate(); }, onError: (error) => toast.error(err(error)) });
+  }, onSuccess: async () => { const ready = draft.terms.length > 0 && draft.fields.length > 0; setDraft(empty(companyId)); setOpen(false); toast.success(ready ? 'Consulta salva e ativada para uso pelo agente.' : 'Conexão salva. As regras e os campos do atendimento ainda precisam ser configurados para uso pelo agente.'); await invalidate(); }, onError: (error) => toast.error(err(error)) });
   const confirm = useMutation({ mutationFn: async () => {
     if (!confirmation) return;
     const data = { companyId, id: confirmation.id, url: confirmation.url };
@@ -65,7 +65,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
     </Card>
     {query.isPending ? <p role="status">Carregando consultas externas…</p> : query.isError ? <div role="alert"><p>{err(query.error)}</p><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div> :
       query.data?.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma API externa cadastrada nesta empresa.</p> : query.data?.map((row) => <Card key={row.id} className="p-4 space-y-2">
-        <div className="flex flex-wrap justify-between gap-2"><strong>{row.nome}</strong><span className="text-xs text-muted-foreground">{row.approved ? 'Endereço aprovado' : 'Aguardando aprovação do Master'}</span></div>
+        <div className="flex flex-wrap justify-between gap-2"><strong>{row.nome}</strong><span className="text-xs text-muted-foreground">{!row.trigger_terms.length || !(row.response_fields as unknown as ExternalDraft['fields']).length ? 'Conexão salva — atendimento não configurado' : row.approved ? 'Consulta ativa' : 'Aguardando ativação da empresa'}</span></div>
         <p className="text-xs break-all text-muted-foreground">{row.url}</p><p className="text-sm">Quando consultar: {row.trigger_terms.join(', ')}</p>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => {
           setTestPhone(''); test.reset();
@@ -74,11 +74,11 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
             functionName: row.function_name, description: row.description, httpMethod: 'GET', aiInstruction: row.ai_instruction, parameters: externalParameterSchema.array().parse(row.parameters), extraHeaders: externalHeaderSchema.array().parse(row.extra_headers), fields: row.response_fields as unknown as ExternalDraft['fields'] });
           setTermsText(row.trigger_terms.join(', ')); setFieldsText((row.response_fields as unknown as ExternalDraft['fields']).map((field) => `${field.label}=${field.path}`).join('\n')); setOpen(true);
         }}>Editar consulta</Button>
-        {isMaster && !row.approved && <Button size="sm" onClick={() => setConfirmation({ id: row.id, url: row.url, action: 'approve' })}>Aprovar endereço</Button>}
+        {!row.approved && <Button size="sm" onClick={() => setConfirmation({ id: row.id, url: row.url, action: 'approve' })}>Ativar consulta</Button>}
         <Button size="sm" variant="outline" onClick={() => setConfirmation({ id: row.id, url: row.url, action: 'delete' })}>Excluir consulta</Button></div>
       </Card>)}
     <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value) setDraft(empty(companyId)); }}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{draft.id ? 'Editar API externa' : 'Adicionar API externa'}</DialogTitle>
-      <DialogDescription>A chave sozinha não informa onde consultar. Use os dados da documentação do serviço. Ao salvar, você autoriza o envio do WhatsApp do cliente somente a esse endereço, após sua aprovação pelo Master.</DialogDescription></DialogHeader>
+      <DialogDescription>A chave sozinha não informa onde consultar. Use os dados da documentação do serviço. Ao salvar, você autoriza o agente a enviar a chave e o WhatsApp do cliente somente a esse endereço, sem aprovação do Master.</DialogDescription></DialogHeader>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <div><Label htmlFor="external-name">Nome da conexão</Label><Input id="external-name" value={draft.nome} onChange={(e) => setDraft({ ...draft, nome: e.target.value })} /></div>
         <div><Label htmlFor="external-function">Nome da Função</Label><Input id="external-function" required value={draft.functionName} onChange={(e) => setDraft({ ...draft, functionName: externalFunctionName(e.target.value) })} /><p className="text-xs text-muted-foreground">Convertido para snake_case.</p></div>
@@ -104,7 +104,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
         <p className="text-xs text-muted-foreground">Até 20 consultas por empresa. Resposta até 64 KB e envio até 3.500 caracteres; valores maiores são recusados, nunca cortados.</p>
         <section className="space-y-2 rounded-lg border p-3"><h3 className="font-medium">Teste antes de salvar</h3>
           <Label htmlFor="external-test-phone">WhatsApp para teste</Label><Input id="external-test-phone" inputMode="numeric" value={testPhone} onChange={(e) => { setTestPhone(e.target.value); test.reset(); }} placeholder="DDI + DDD + número, somente dígitos" />
-          <p className="text-xs text-muted-foreground">Ao testar, você autoriza enviar este número e a chave ao endereço informado. O teste faz somente GET, não salva, não envia mensagens e não mostra dados de clientes. Endereços novos precisam ser testados pelo Master.</p>
+          <p className="text-xs text-muted-foreground">Ao testar, você autoriza enviar este número e a chave ao endereço informado. O teste faz somente GET, não salva, não envia mensagens e não mostra dados de clientes. Responsáveis e administradores podem testar e ativar a API da própria empresa, sem aprovação do Master.</p>
           <Button type="button" variant="outline" disabled={test.isPending || save.isPending} onClick={() => test.mutate()}>{test.isPending ? 'Testando consulta…' : 'Testar consulta'}</Button>
           {test.isPending && <p role="status" className="text-sm">Aguardando a resposta da API…</p>}
           {test.isError && <p role="alert" className="text-sm text-destructive">{err(test.error)}</p>}
@@ -113,6 +113,6 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
         <DialogFooter><Button type="button" variant="outline" onClick={() => { setDraft(empty(companyId)); setOpen(false); }}>Cancelar</Button><Button type="submit" disabled={save.isPending || test.isPending}>Salvar consulta</Button></DialogFooter>
       </form>
     </DialogContent></Dialog>
-    <Dialog open={!!confirmation} onOpenChange={(value) => { if (!value) setConfirmation(null); }}><DialogContent><DialogHeader><DialogTitle>{confirmation?.action === 'approve' ? 'Aprovar este endereço?' : 'Excluir esta consulta?'}</DialogTitle><DialogDescription>{confirmation?.action === 'approve' ? 'Aprove somente serviços públicos e confiáveis. A chave desta empresa e o WhatsApp do cliente serão enviados a este endereço, nunca a redirecionamentos.' : 'Somente esta consulta da empresa aberta será removida.'}</DialogDescription></DialogHeader><p className="break-all text-sm">{confirmation?.url}</p><DialogFooter><Button variant="outline" onClick={() => setConfirmation(null)}>Cancelar</Button><Button disabled={confirm.isPending} onClick={() => confirm.mutate()}>Confirmar</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={!!confirmation} onOpenChange={(value) => { if (!value) setConfirmation(null); }}><DialogContent><DialogHeader><DialogTitle>{confirmation?.action === 'approve' ? 'Ativar esta consulta?' : 'Excluir esta consulta?'}</DialogTitle><DialogDescription>{confirmation?.action === 'approve' ? 'Ative somente serviços públicos e confiáveis. Você autoriza o agente a enviar a chave desta empresa e o WhatsApp do cliente a este endereço, nunca a redirecionamentos.' : 'Somente esta consulta da empresa aberta será removida.'}</DialogDescription></DialogHeader><p className="break-all text-sm">{confirmation?.url}</p><DialogFooter><Button variant="outline" onClick={() => setConfirmation(null)}>Cancelar</Button><Button disabled={confirm.isPending} onClick={() => confirm.mutate()}>Confirmar</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }

@@ -11,13 +11,13 @@ export function externalEncryptionSecret() {
   if (!secret) throw new Error('A proteção das conexões ainda não está disponível.');
   return secret;
 }
-export async function assertExternalMaster(db: SupabaseClient<Database>) {
-  const { data, error } = await db.rpc('is_super_admin');
-  if (error || !data) throw new Error('Somente o Master pode aprovar um endereço externo.');
+export async function authorizeExternalActivation(db: SupabaseClient<Database>, companyId: string) {
+  await assertExternalCompanyAccess(db, companyId);
+  return true;
 }
 type RequestConnection = Pick<Connection, 'approved' | 'url' | 'parameters' | 'phone_param' | 'extra_headers' | 'header_name' | 'auth_type'>;
 export async function fetchExternalJson(connection: RequestConnection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
-  if (!connection.approved) throw new Error('Este endereço aguarda aprovação do Master.');
+  if (!connection.approved) throw new Error('Esta consulta ainda não foi ativada pelo responsável ou administrador da empresa.');
   if (!validateExternalUrl(connection.url) || !/^\d{10,15}$/.test(phone)) throw new Error('Endereço ou WhatsApp inválido.');
   const parameters = externalParameterSchema.array().parse(connection.parameters ?? []);
   const values: Record<string, string> = { [connection.phone_param]: phone };
@@ -61,14 +61,8 @@ export async function fetchExternalJson(connection: RequestConnection, apiKey: s
   return { body, status: response.status, bytes: size };
 }
 
-export async function assertExternalTestAccess(db: SupabaseClient<Database>, companyId: string, url: string) {
+export async function assertExternalTestAccess(db: SupabaseClient<Database>, companyId: string) {
   await assertExternalCompanyAccess(db, companyId);
-  const master = await db.rpc('is_super_admin');
-  if (master.error) throw new Error('Não foi possível verificar a permissão de teste.');
-  if (master.data) return;
-  const { data, error } = await db.from('external_api_connections').select('id')
-    .eq('company_id', companyId).eq('url', url).eq('approved', true).limit(1);
-  if (error || !data?.length) throw new Error('Peça ao Master para testar este endereço novo ou aprová-lo antes do teste.');
 }
 
 /** Only transport metadata leaves this test; never customer data or credentials. */
@@ -82,6 +76,9 @@ export async function testExternalRequest(data: ExternalTestDraft, apiKey: strin
 }
 
 export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
+  if (!Array.isArray(connection.response_fields) || !connection.response_fields.length) {
+    throw new Error('Esta consulta ainda não tem campos de resposta configurados. Nenhum dado de cliente foi enviado.');
+  }
   const { body } = await fetchExternalJson(connection, apiKey, phone, fetcher);
   const root = externalPath(body, connection.response_root);
   const rows = Array.isArray(root) ? root : root && typeof root === 'object' ? [root] : [];

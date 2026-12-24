@@ -29,11 +29,11 @@ export const externalSaveSchema = z.object({
     .refine((value) => /^[\x20-\x7e]*$/.test(value), "A chave contém caracteres inválidos (acentos, símbolos ou pontinhos de chave oculta). Copie a chave completa no serviço e cole novamente."),
   authType: z.enum(['bearer', 'header', 'none']), headerName: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,63}$/)
     .refine((value) => !['host','cookie','set-cookie','content-length','connection','proxy-authorization','x-forwarded-for'].includes(value.toLowerCase()), "Cabeçalho não permitido."),
-  terms: z.array(z.string().trim().min(2).max(80)).min(1).max(15),
+  terms: z.array(z.string().trim().min(2).max(80)).max(15).default([]),
   phoneParam: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/), responseRoot: path,
   phonePath: path.refine((value) => !!value, "Informe o campo de telefone."),
   fields: z.array(z.object({ label: z.string().trim().min(1).max(60), path: path.refine((value) => !!value, "Informe o campo.") }))
-    .min(1).max(10).refine((fields) => fields.every((field) => !/(senha|password|token|secret|api.?key|authorization|credential)/i.test(field.path)), "Acessos e chaves não podem ser expostos por consultas genéricas."),
+    .max(10).refine((fields) => fields.every((field) => !/(senha|password|token|secret|api.?key|authorization|credential)/i.test(field.path)), "Acessos e chaves não podem ser expostos por consultas genéricas.").default([]),
  }).superRefine((data, ctx) => {
   const names = data.parameters.map(p => p.name);
   if (new Set(names).size !== names.length) ctx.addIssue({ code: 'custom', message: 'Parâmetros repetidos.' });

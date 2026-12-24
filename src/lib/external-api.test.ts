@@ -1,7 +1,7 @@
 // @ts-nocheck -- bun:test types are not installed in this project
 import { expect, it } from 'bun:test';
 import { validateExternalUrl, externalMatches, externalPath, externalSaveSchema } from './external-api';
-import { readExternalQuery, assertExternalMaster } from './external-api.server';
+import { readExternalQuery, authorizeExternalActivation } from './external-api.server';
 import { assertExternalTestAccess, testExternalRequest } from './external-api.server';
 import { externalTestSchema } from './external-api';
 const row = { approved: true, url: 'https://api.service.org/clientes', auth_type: 'bearer', header_name: 'X-API-Key', phone_param: 'telefone',
@@ -10,11 +10,10 @@ it('só permite endereços HTTPS públicos, sem credenciais ou parâmetros', () 
   for (const url of ['http://api.service.org', 'https://127.0.0.1', 'https://[::1]', 'https://localhost', 'https://x.internal', 'https://a:b@api.service.org', 'https://api.service.org?key=x']) expect(validateExternalUrl(url)).toBe(false);
   expect(validateExternalUrl(row.url)).toBe(true);
 });
-it('exige aprovação do Master antes de qualquer acesso externo', async () => {
+it('exige ativação pela empresa antes da consulta do agente', async () => {
   let called = false;
-  await expect(readExternalQuery({ ...row, approved: false }, 'synthetic', '5511999990000', async () => { called = true; return Response.json({}); })).rejects.toThrow('aprovação');
+  await expect(readExternalQuery({ ...row, approved: false }, 'synthetic', '5511999990000', async () => { called = true; return Response.json({}); })).rejects.toThrow('ativada');
   expect(called).toBe(false);
-  await expect(assertExternalMaster({ rpc: async () => ({ error: null, data: false }) })).rejects.toThrow('Master');
 });
 it('consulta somente com GET e devolve somente campos escolhidos do WhatsApp correspondente', async () => {
   const reply = await readExternalQuery(row, 'synthetic', '5511999990000', async (url, init) => {
@@ -127,18 +126,52 @@ it('testes mantêm validação GET, chave, parâmetros, JSON e limite de tamanho
   await expect(testExternalRequest(data, 'synthetic', async () => new Response('oops', { headers: { 'content-type': 'application/json' } }))).rejects.toThrow('JSON inválido');
   await expect(testExternalRequest(data, 'synthetic', async () => Response.json('x'.repeat(70000)))).rejects.toThrow('Nada foi cortado');
 });
-it('teste exige acesso à empresa e aprovação exata do endereço ou Master', async () => {
-  const createDb = (member, master, approved) => ({
-    rpc: async (name) => ({ error: null, data: name === 'is_super_admin' ? master : member }),
-    from: () => ({ select: () => ({ eq(name, value) {
-      if (name === 'company_id') expect(value).toBe(draft.companyId);
-      if (name === 'url') expect(value).toBe(draft.url);
-      if (name === 'approved') expect(value).toBe(true);
-      return this;
-    }, limit: async () => ({ error: null, data: approved ? [{ id: 'approved' }] : [] }) }) }),
-  });
-  await expect(assertExternalTestAccess(createDb(false, false, true), draft.companyId, draft.url)).rejects.toThrow('permissão');
-  await expect(assertExternalTestAccess(createDb(true, false, false), draft.companyId, draft.url)).rejects.toThrow('Master');
-  await expect(assertExternalTestAccess(createDb(true, false, true), draft.companyId, draft.url)).resolves.toBeUndefined();
-  await expect(assertExternalTestAccess(createDb(false, true, false), draft.companyId, draft.url)).resolves.toBeUndefined();
+const testAccessDb = (role, companyId = draft.companyId) => ({
+  rpc: async (name, args) => ({ error: null, data: name === 'is_super_admin' ? role === 'master' :
+    args._company_id === companyId && args._roles.includes(role) }),
+  from: () => { throw new Error('O teste não deve exigir conexão salva nem aprovação.'); },
+});
+it('responsável testa API nova da própria empresa sem aprovação ou conexão salva', async () => {
+  await expect(assertExternalTestAccess(testAccessDb('owner'), draft.companyId)).resolves.toBeUndefined();
+});
+it('administrador testa API nova da própria empresa sem aprovação ou conexão salva', async () => {
+  await expect(assertExternalTestAccess(testAccessDb('admin'), draft.companyId)).resolves.toBeUndefined();
+});
+it('teste bloqueia equipe comum e acesso a outra empresa, preservando Master', async () => {
+  await expect(assertExternalTestAccess(testAccessDb('member'), draft.companyId)).rejects.toThrow('permissão');
+  await expect(assertExternalTestAccess(testAccessDb('owner', 'outra-empresa'), draft.companyId)).rejects.toThrow('permissão');
+  await expect(assertExternalTestAccess(testAccessDb('master'), draft.companyId)).resolves.toBeUndefined();
+});
+it('teste liberado não ativa sozinho consulta pelo agente', async () => {
+  await expect(assertExternalTestAccess(testAccessDb('admin'), draft.companyId)).resolves.toBeUndefined();
+  let called = false;
+  await expect(readExternalQuery({ ...row, approved: false }, 'synthetic', '5511999990000', async () => {
+    called = true; return Response.json({});
+  })).rejects.toThrow('ativada');
+  expect(called).toBe(false);
+});
+it('responsável e administrador ativam uso pelo agente sem Master', async () => {
+  for (const role of ['owner', 'admin']) {
+    const approved = await authorizeExternalActivation(testAccessDb(role), draft.companyId);
+    expect(approved).toBe(true);
+    expect(await readExternalQuery({ ...row, approved }, 'synthetic', '5511999990000', async () =>
+      Response.json({ data: [{ whatsapp: '5511999990000', plano: 'Mensal' }] }))).toBe('Plano: Mensal');
+  }
+});
+it('ativação bloqueia equipe comum e responsáveis de outra empresa', async () => {
+  await expect(authorizeExternalActivation(testAccessDb('member'), draft.companyId)).rejects.toThrow('permissão');
+  await expect(authorizeExternalActivation(testAccessDb('owner', 'outra-empresa'), draft.companyId)).rejects.toThrow('permissão');
+});
+it('salva novas conexões sem exigir termos e campos removidos da tela, preservando configurações existentes', () => {
+  const parsed = externalSaveSchema.parse({ ...draft, terms: [], fields: [] });
+  expect(parsed.terms).toEqual([]); expect(parsed.fields).toEqual([]);
+  expect(externalSaveSchema.parse(draft).terms).toEqual(draft.terms);
+  expect(externalSaveSchema.parse(draft).fields).toEqual(draft.fields);
+});
+it('conexão sem campos não consulta nem expõe resposta arbitrária ao cliente', async () => {
+  let called = false;
+  await expect(readExternalQuery({ ...row, response_fields: [] }, 'synthetic', '5511999990000', async () => {
+    called = true; return Response.json({ private: 'private-data' });
+  })).rejects.toThrow('Nenhum dado de cliente foi enviado');
+  expect(called).toBe(false);
 });
