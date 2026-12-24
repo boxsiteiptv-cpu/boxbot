@@ -138,3 +138,10 @@ describe("gestor request options", () => {
     expect(seen && "cache" in seen).toBe(false);
   });
 });
+
+it("recusa chave com caracteres que não cabem em um cabeçalho", () => {
+  const companyId = "ff39dbe8-acc9-427b-aa33-e9e09e22b46b";
+  expect(gestorSaveSchema.safeParse({ companyId, apiKey: "abc••••••" }).success).toBe(false);
+  expect(gestorSaveSchema.safeParse({ companyId, apiKey: "chave-ção" }).success).toBe(false);
+  expect(gestorSaveSchema.safeParse({ companyId, apiKey: "gtp_live_Ab12-_.|9" }).success).toBe(true);
+});

@@ -22,12 +22,15 @@ export const Route = createFileRoute("/api/public/gestor-diagnostico")({
     handlers: {
       GET: async () => {
         const headers = { Authorization: "Bearer diagnostico", "X-Device-Id": "diagnostico", Accept: "application/json" };
-        const [asApp, plain, noSignal] = await Promise.all([
+        const ua = (value: string) => attempt({ method: "GET", headers: { ...headers, "User-Agent": value }, signal: AbortSignal.timeout(12000), redirect: "manual" });
+        const [asApp, boxbot, browser, curl, noAuth] = await Promise.all([
           attempt({ method: "GET", headers, signal: AbortSignal.timeout(12000), redirect: "manual" }),
-          attempt({ method: "GET", headers, signal: AbortSignal.timeout(12000) }),
-          attempt({ method: "GET", headers, redirect: "manual" }),
+          ua("Boxbot/1.0 (+https://boxbotplataforma.com.br)"),
+          ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+          ua("curl/8.5.0"),
+          attempt({ method: "GET", headers: { Accept: "application/json", "User-Agent": "Boxbot/1.0" }, redirect: "manual" }),
         ]);
-        return Response.json({ asApp, plain, noSignal }, { headers: { "Cache-Control": "no-store" } });
+        return Response.json({ asApp, boxbot, browser, curl, noAuth }, { headers: { "Cache-Control": "no-store" } });
       },
     },
   },

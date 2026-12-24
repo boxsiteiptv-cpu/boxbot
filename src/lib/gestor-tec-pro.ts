@@ -3,7 +3,9 @@ import { z } from "zod";
 export const gestorCompanySchema = z.object({ companyId: z.string().uuid() });
 export const gestorSaveSchema = gestorCompanySchema.extend({
   apiKey: z.string().min(1, "Informe a chave da API.").max(8192, "A chave ultrapassa o limite de 8.192 caracteres; nada foi salvo.")
-    .refine((key) => !/\s/.test(key), "A chave não pode conter espaços ou quebras de linha."),
+    .refine((key) => !/\s/.test(key), "A chave não pode conter espaços ou quebras de linha.")
+    // A request header only carries visible ASCII; anything else makes the call fail before it is sent.
+    .refine((key) => /^[\x21-\x7e]+$/.test(key), "A chave contém caracteres inválidos (acentos, símbolos ou pontinhos de chave oculta). Copie a chave completa no gestor e cole novamente."),
 });
 
 export function gestorErrorMessage(status: number): string {

@@ -15,7 +15,8 @@ export const externalIdentitySchema = z.object({ companyId: z.string().uuid(), i
 export const externalSaveSchema = z.object({
   companyId: z.string().uuid(), id: z.string().uuid().optional(), nome: z.string().trim().min(1).max(80),
   url: z.string().max(2048).refine(validateExternalUrl, "Use um endereço HTTPS público, sem chave, parâmetros ou dados pessoais na URL."),
-  apiKey: z.string().max(8192, "Chave maior que 8.192 caracteres; nada foi cortado.").refine((value) => !/\s/.test(value), "A chave não pode conter espaços."),
+  apiKey: z.string().max(8192, "Chave maior que 8.192 caracteres; nada foi cortado.").refine((value) => !/\s/.test(value), "A chave não pode conter espaços.")
+    .refine((value) => /^[\x21-\x7e]*$/.test(value), "A chave contém caracteres inválidos (acentos, símbolos ou pontinhos de chave oculta). Copie a chave completa no serviço e cole novamente."),
   authType: z.enum(['bearer', 'header', 'none']), headerName: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,63}$/)
     .refine((value) => !['host','cookie','set-cookie','content-length','connection','proxy-authorization','x-forwarded-for'].includes(value.toLowerCase()), "Cabeçalho não permitido."),
   terms: z.array(z.string().trim().min(2).max(80)).min(1).max(15),
