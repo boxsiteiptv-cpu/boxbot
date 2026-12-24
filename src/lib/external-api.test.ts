@@ -82,6 +82,18 @@ it('expande URL dinâmica pelo WhatsApp verificado e envia autorização e heade
   });
   expect(reply).toBe('Plano: Mensal');
 });
+it('acrescenta Bearer quando a chave do cabeçalho Authorization é salva sem o prefixo', async () => {
+  await readExternalQuery({ ...row, url: draft.url, auth_type: 'header', header_name: 'Authorization', extra_headers: draft.extraHeaders, parameters: draft.parameters }, 'synthetic-key', '5511999990000', async (_url, init) => {
+    expect(init.headers.Authorization).toBe('Bearer synthetic-key');
+    return Response.json({ data: [{ whatsapp: '5511999990000', plano: 'Mensal' }] });
+  });
+});
+it('mantém o valor cru quando o cabeçalho de autenticação não é Authorization', async () => {
+  await readExternalQuery({ ...row, url: draft.url, auth_type: 'header', header_name: 'X-API-Key', extra_headers: draft.extraHeaders, parameters: draft.parameters }, 'synthetic-key', '5511999990000', async (_url, init) => {
+    expect(init.headers['X-API-Key']).toBe('synthetic-key');
+    return Response.json({ data: [{ whatsapp: '5511999990000', plano: 'Mensal' }] });
+  });
+});
 it('recusa headers secretos ou perigosos, parâmetros duplicados e telefone sem verificação', () => {
   for (const name of ['Authorization', 'Cookie', 'Host', 'X-API-Key']) expect(externalHeaderSchema.safeParse({ name, value: 'synthetic' }).success).toBe(false);
   expect(externalSaveSchema.safeParse({ ...draft, parameters: [draft.parameters[0], draft.parameters[0]] }).success).toBe(false);

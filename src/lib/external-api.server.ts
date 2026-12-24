@@ -38,8 +38,10 @@ export async function fetchExternalJson(connection: RequestConnection, apiKey: s
     if (header.name.toLowerCase() === connection.header_name.toLowerCase() && connection.auth_type !== 'none') throw new Error('Cabeçalho reservado para autenticação.');
     headers[header.name] = header.value;
   }
-  if (connection.auth_type === 'bearer') headers['Authorization'] = `Bearer ${apiKey.replace(/^Bearer\s+/i, "")}`;
-  else if (connection.auth_type === 'header') headers[connection.header_name] = apiKey;
+  const withBearer = (value: string) => `Bearer ${value.replace(/^Bearer\s+/i, '')}`;
+  if (connection.auth_type === 'bearer') headers['Authorization'] = withBearer(apiKey);
+  else if (connection.auth_type === 'header') headers[connection.header_name] =
+    connection.header_name.toLowerCase() === 'authorization' ? withBearer(apiKey) : apiKey;
   let response: Response;
   try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(12000) }); }
   catch (cause) { console.warn('[external-api] unreachable', cause instanceof Error ? `${cause.name}: ${cause.message.slice(0, 200)}` : 'unknown'); throw new Error('Não consegui alcançar a API externa. Confira o endereço e a disponibilidade do serviço.'); }

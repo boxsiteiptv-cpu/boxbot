@@ -68,4 +68,5 @@
 - [x] Impedir que pergunta de vencimento ignore a API salva e caia em encaminhamento interno; conferido no teste da tela com a conexão real e nos testes da consulta.
 - [x] Não mencionar agentes internos ao cliente nas respostas, inclusive com prompt personalizado; filtro e regra de atendimento testados.
 - [x] Responder com dados verificados da API salva mesmo sem campos ocultos, preservando o WhatsApp e sem revelar senhas ou chaves; resposta com data e erro HTTP 403 testados com dados fictícios.
+- [x] Enviar sempre o prefixo Bearer no cabeçalho Authorization, mesmo quando a empresa salva a chave sem ele; 146 testes passaram, sendo 2 novos.
 - [ ] Confirmar vencimento pela API real no WhatsApp após publicação — teste da conexão salva ainda retorna HTTP 403; depende do serviço externo aceitar a consulta.
