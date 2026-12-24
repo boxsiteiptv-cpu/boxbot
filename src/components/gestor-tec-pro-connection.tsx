@@ -11,7 +11,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { getGestorConnection, saveGestorConnection, testGestorConnection, removeGestorConnection } from "@/lib/gestor-tec-pro.functions";
 import { gestorSaveSchema } from "@/lib/gestor-tec-pro";
 
-const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Não foi possível concluir a operação.";
+const errorMessage = (error: unknown) => {
+  if (!(error instanceof Error)) return "Não foi possível concluir a operação.";
+  // A refused field arrives as a list of issues; show the first reason instead of the raw list.
+  try { const issues: unknown = JSON.parse(error.message); if (Array.isArray(issues) && typeof issues[0]?.message === "string") return issues[0].message as string; } catch { /* plain message */ }
+  return error.message;
+};
 
 export function GestorTecProConnection({ companyId, companyName }: { companyId: string; companyName: string }) {
   const [apiKey, setApiKey] = useState("");

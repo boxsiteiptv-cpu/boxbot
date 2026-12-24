@@ -14,7 +14,12 @@ import { externalSaveSchema, type ExternalDraft } from '@/lib/external-api';
 
 const empty = (companyId: string): ExternalDraft => ({ companyId, nome: '', url: '', apiKey: '', authType: 'bearer', headerName: 'X-API-Key',
   terms: [], phoneParam: 'telefone', responseRoot: 'data', phonePath: 'whatsapp', fields: [] });
-const err = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível concluir.';
+const err = (error: unknown) => {
+  if (!(error instanceof Error)) return "Não foi possível concluir.";
+  // A refused field arrives as a list of issues; show the first reason instead of the raw list.
+  try { const issues: unknown = JSON.parse(error.message); if (Array.isArray(issues) && typeof issues[0]?.message === "string") return issues[0].message as string; } catch { /* plain message */ }
+  return error.message;
+};
 
 export function ExternalApiConnections({ companyId, isMaster }: { companyId: string; isMaster: boolean }) {
   const [open, setOpen] = useState(false);
