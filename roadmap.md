@@ -58,3 +58,5 @@
 
 - [ ] Validar Gestor Tec Pro com chave real e atendimento no WhatsApp — depende de cadastrar a chave da Boxbot e enviar mensagem do número cadastrado no gestor.
 - [ ] Validar outra API externa real — depende de endereço, chave e mapeamento conforme documentação do serviço e aprovação do Master.
+
+- [x] Responder todos os cadastros do mesmo WhatsApp no Gestor Tec Pro, inclusive vencidos, com conferência individual, identificação por cadastro e sem envio parcial; 21 testes da integração passaram.

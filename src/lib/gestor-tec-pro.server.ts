@@ -106,39 +106,62 @@ export async function lookupGestorReply(
     if (!response.ok) throw await gestorFailure(response);
     try { return await response.json() as unknown; } catch { throw new Error("O gestor retornou dados incompatíveis. Peça ao responsável para conferir o cadastro."); }
   };
-  const listing = await read(`/clientes?telefone=${encodeURIComponent(sender)}&per_page=2`);
-  if (!listing || typeof listing !== "object" || !("data" in listing) || !Array.isArray(listing.data)) {
-    throw new Error("O gestor retornou dados incompatíveis. Peça ao responsável para conferir o cadastro.");
+  const tooLarge = ["Os dados do cadastro ultrapassam o tamanho permitido para este atendimento. Nada foi cortado nem enviado parcialmente; fale com o responsável."];
+  const matches = new Map<number, Record<string, unknown>>();
+  for (let page = 1; ; page++) {
+    const listing = await read(`/clientes?telefone=${encodeURIComponent(sender)}&per_page=50&page=${page}`);
+    if (!listing || typeof listing !== "object" || !("data" in listing) || !Array.isArray(listing.data)) {
+      throw new Error("O gestor retornou dados incompatíveis. Peça ao responsável para conferir o cadastro.");
+    }
+    for (const row of listing.data) {
+      if (!row || typeof row !== "object" || !("whatsapp" in row) || !sameGestorPhone(row.whatsapp, sender)) continue;
+      const id = "id" in row ? row.id : null;
+      if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) throw new Error("O cadastro retornado pelo gestor é inválido.");
+      matches.set(id, row as Record<string, unknown>);
+      if (matches.size > 10) return tooLarge;
+    }
+    const meta = "meta" in listing ? listing.meta : null;
+    if (meta == null) {
+      if (listing.data.length >= 50) throw new Error("Não consegui confirmar todos os cadastros no gestor. Nada foi enviado parcialmente; fale com o responsável.");
+      break;
+    }
+    if (typeof meta !== "object" || !("pagina" in meta) || meta.pagina !== page ||
+        !("ultima_pagina" in meta) || typeof meta.ultima_pagina !== "number" ||
+        !Number.isSafeInteger(meta.ultima_pagina) || meta.ultima_pagina < page) {
+      throw new Error("O gestor retornou paginação incompatível. Nada foi enviado parcialmente; fale com o responsável.");
+    }
+    if (meta.ultima_pagina > 10) return tooLarge;
+    if (page === meta.ultima_pagina) break;
   }
-  const matches = listing.data.filter((row: unknown) => row && typeof row === "object" && "whatsapp" in row && sameGestorPhone(row.whatsapp, sender));
-  if (matches.length !== 1) return ["Não encontrei um cadastro único para este WhatsApp. Fale com o responsável para conferir seus dados. Não envio acessos para outro número."];
-  const match = matches[0] as Record<string, unknown>;
-  const id = match["id"];
-  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) throw new Error("O cadastro retornado pelo gestor é inválido.");
-  const detail = await read(`/clientes/${id}`);
-  if (!detail || typeof detail !== "object" || !("whatsapp" in detail) || !sameGestorPhone(detail.whatsapp, sender)) {
-    return ["Não consegui confirmar que este cadastro pertence ao seu WhatsApp. Nenhum acesso foi enviado. Fale com o responsável."];
-  }
-  if (!("servicos" in detail) || !Array.isArray(detail.servicos) || detail.servicos.length === 0) {
-    return ["Seu cadastro foi localizado, mas não há serviços cadastrados. Fale com o responsável."];
-  }
+  if (matches.size === 0) return ["Não encontrei um cadastro para este WhatsApp. Fale com o responsável para conferir seus dados. Não envio acessos para outro número."];
   const parts: string[] = [];
-  for (const service of detail.servicos) {
-    if (!service || typeof service !== "object") throw new Error("Há um serviço inválido no gestor. Peça ao responsável para conferir.");
-    const stringValue = (value: unknown) => typeof value === "string" && value.length > 0 ? value : null;
-    const plan = stringValue(service.plano) ?? "Não informado";
-    const due = stringValue(service.vencimento) ?? "Não informado";
-    const status = stringValue(service.situacao) ?? "Não informado";
-    let part = `Plano: ${plan}\nVencimento: ${due}\nSituação: ${status}`;
-    if (intent === "access") {
-      const username = stringValue(service.usuario);
-      const password = stringValue(service.senha);
-      part += username && password ? `\nUsuário: ${username}\nSenha: ${password}` : "\nAcesso incompleto no gestor. Peça ao responsável para conferir.";
+  const stringValue = (value: unknown) => typeof value === "string" && value.length > 0 ? value : null;
+  for (const id of matches.keys()) {
+    const detail = await read(`/clientes/${id}`);
+    if (!detail || typeof detail !== "object" || !("whatsapp" in detail) || !sameGestorPhone(detail.whatsapp, sender)) {
+      return ["Não consegui confirmar que este cadastro pertence ao seu WhatsApp. Nenhum acesso foi enviado. Fale com o responsável."];
     }
-    if (part.length > 3500 || parts.length >= 10) {
-      return ["Os dados do cadastro ultrapassam o tamanho permitido para este atendimento. Nada foi cortado nem enviado parcialmente; fale com o responsável."];
+    const label = matches.size > 1 ? `Cadastro ${id}${"nome" in detail && stringValue(detail.nome) ? ` — ${stringValue(detail.nome)}` : ""}\n` : "";
+    if (!("servicos" in detail) || !Array.isArray(detail.servicos) || detail.servicos.length === 0) {
+      const part = `${label}Seu cadastro foi localizado, mas não há serviços cadastrados. Fale com o responsável.`;
+      if (part.length > 3500 || parts.length >= 10) return tooLarge;
+      parts.push(part);
+      continue;
     }
-    parts.push(part);
+    for (const service of detail.servicos) {
+      if (!service || typeof service !== "object") throw new Error("Há um serviço inválido no gestor. Peça ao responsável para conferir.");
+      const plan = stringValue(service.plano) ?? "Não informado";
+      const due = stringValue(service.vencimento) ?? "Não informado";
+      const status = stringValue(service.situacao) ?? "Não informado";
+      let part = `${label}Plano: ${plan}\nVencimento: ${due}\nSituação: ${status}`;
+      if (intent === "access") {
+        const username = stringValue(service.usuario);
+        const password = stringValue(service.senha);
+        part += username && password ? `\nUsuário: ${username}\nSenha: ${password}` : "\nAcesso incompleto no gestor. Peça ao responsável para conferir.";
+      }
+      if (part.length > 3500 || parts.length >= 10) return tooLarge;
+      parts.push(part);
+    }
   }
   return parts;
 }

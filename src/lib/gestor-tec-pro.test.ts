@@ -104,12 +104,60 @@ describe("consulta e envio de acesso", () => {
     expect(await getGestorWhatsappReply(db, companyB, {}, "qual meu usuário?", companyB)).toBeNull();
     expect(selected).toBe(companyB);
   });
-  it("recusa cadastro ambíguo sem consultar detalhes", async () => {
-    let calls = 0;
-    const parts = await lookupGestorReply(sample, companyA, "5511999990000", "access", async () => {
-      calls++; return Response.json({ data: [{ id: 1, whatsapp: "5511999990000" }, { id: 2, whatsapp: "5511999990000" }] });
+  it("responde os dois cadastros do mesmo WhatsApp, inclusive o vencido", async () => {
+    for (const intent of ["access", "subscription"]) {
+      const parts = await lookupGestorReply(sample, companyA, "5511999990000", intent, async (url) => {
+        if (url.includes("?telefone=")) return Response.json({ data: [
+          { id: 1, whatsapp: "5511999990000" }, { id: 2, whatsapp: "11999990000" }, { id: 3, whatsapp: "5511988880000" },
+        ] });
+        const id = Number(url.split("/").pop());
+        expect([1, 2]).toContain(id);
+        return Response.json({ whatsapp: "11999990000", nome: `Cliente ${id}`, servicos: [{
+          plano: `Plano ${id}`, vencimento: `2027-01-0${id}`, situacao: id === 1 ? "ativo" : "vencido",
+          usuario: `synthetic-user-${id}`, senha: `synthetic-password-${id}`,
+        }] });
+      });
+      expect(parts).toHaveLength(2);
+      expect(parts[0]).toContain("Cadastro 1 — Cliente 1");
+      expect(parts[1]).toContain("Cadastro 2 — Cliente 2");
+      expect(parts[0]).toContain("2027-01-01");
+      expect(parts[1]).toContain("Situação: vencido");
+      expect(parts[0].includes("synthetic-password-1")).toBe(intent === "access");
+      expect(parts[1].includes("synthetic-password-2")).toBe(intent === "access");
+    }
+  });
+  it("não envia dados parciais se o segundo detalhe pertencer a outro WhatsApp", async () => {
+    const parts = await lookupGestorReply(sample, companyA, "5511999990000", "access", async (url) => {
+      if (url.includes("?telefone=")) return Response.json({ data: [1, 2].map(id => ({ id, whatsapp: "5511999990000" })) });
+      return Response.json({ whatsapp: url.endsWith("/1") ? "5511999990000" : "5511988880000",
+        servicos: [{ usuario: "synthetic-user", senha: "synthetic-password" }] });
     });
-    expect(calls).toBe(1); expect(parts[0]).toContain("cadastro único");
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toContain("Nenhum acesso foi enviado");
+    expect(parts.join(" ")).not.toContain("synthetic-password");
+  });
+  it("lê as páginas dos cadastros e evita repetir o mesmo cadastro", async () => {
+    const details = [];
+    const parts = await lookupGestorReply(sample, companyA, "5511999990000", "subscription", async (url) => {
+      if (url.includes("?telefone=")) {
+        const page = Number(new URL(url).searchParams.get("page"));
+        return Response.json({ data: (page === 1 ? [1] : [1, 2]).map(id => ({ id, whatsapp: "5511999990000" })),
+          meta: { pagina: page, ultima_pagina: 2 } });
+      }
+      details.push(url.split("/").pop());
+      return Response.json({ whatsapp: "5511999990000", servicos: [{ plano: "Mensal" }] });
+    });
+    expect(parts).toHaveLength(2);
+    expect(details).toEqual(["1", "2"]);
+  });
+  it("recusa excesso sem enviar acessos parcialmente", async () => {
+    const parts = await lookupGestorReply(sample, companyA, "5511999990000", "access", async (url) => {
+      if (url.includes("?telefone=")) return Response.json({ data: [1, 2].map(id => ({ id, whatsapp: "5511999990000" })) });
+      return Response.json({ whatsapp: "5511999990000", servicos: Array.from({ length: 6 }, () => ({ usuario: "synthetic", senha: "synthetic" })) });
+    });
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toContain("Nada foi cortado nem enviado parcialmente");
+    expect(parts[0]).not.toContain("Senha:");
   });
 });
 
