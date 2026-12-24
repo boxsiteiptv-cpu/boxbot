@@ -58,6 +58,15 @@ export function externalMatches(terms: string[], text: string) {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return terms.some((term) => normalize(text).includes(normalize(term)));
 }
+/** Existing explicit rules win; metadata only prevents unconfigured queries falling through silently. */
+export function externalConnectionMatches(connection: { trigger_terms: string[]; nome: string; function_name: string; description: string; ai_instruction: string }, text: string) {
+  if (connection.trigger_terms.length) return externalMatches(connection.trigger_terms, text);
+  const ignored = new Set('qual quando quanto quais como quero saber consulta consultar cliente clientes cadastro dados informacao informacoes informe informar responda responder somente confirmado confirmados verificado verificados disponivel disponiveis preciso gostaria pode poderia minha minhas meu meus tenho estou agora sobre para pelo pela conta contas whatsapp telefone numero nunca senha senhas chave chaves usuario usuarios acesso acessos token tokens secret password credential conteudo pagamento pagamentos revelar revele invente inventar confirmar'.split(' '));
+  const tokens = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 5 && !ignored.has(word));
+  const configured = new Set(tokens([connection.nome, connection.function_name, connection.description, connection.ai_instruction].join(' ')));
+  if (configured.has('vencimento')) for (const word of ['vence', 'vencer', 'vencido', 'vencida']) configured.add(word);
+  return tokens(text).some((word) => configured.has(word));
+}
 export function externalPath(value: unknown, path: string): unknown {
   let current = value;
   for (const part of path ? path.split('.') : []) {

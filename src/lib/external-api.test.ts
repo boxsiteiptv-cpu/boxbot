@@ -1,7 +1,7 @@
 // @ts-nocheck -- bun:test types are not installed in this project
 import { expect, it } from 'bun:test';
-import { validateExternalUrl, externalMatches, externalPath, externalSaveSchema } from './external-api';
-import { readExternalQuery, authorizeExternalActivation } from './external-api.server';
+import { validateExternalUrl, externalMatches, externalConnectionMatches, externalPath, externalSaveSchema } from './external-api';
+import { readExternalQuery, authorizeExternalActivation, getExternalWhatsappReply } from './external-api.server';
 import { assertExternalTestAccess, testExternalRequest } from './external-api.server';
 import { externalTestSchema } from './external-api';
 const row = { approved: true, url: 'https://api.service.org/clientes', auth_type: 'bearer', header_name: 'X-API-Key', phone_param: 'telefone',
@@ -168,10 +168,42 @@ it('salva novas conexões sem exigir termos e campos removidos da tela, preserva
   expect(externalSaveSchema.parse(draft).terms).toEqual(draft.terms);
   expect(externalSaveSchema.parse(draft).fields).toEqual(draft.fields);
 });
-it('conexão sem campos não consulta nem expõe resposta arbitrária ao cliente', async () => {
-  let called = false;
+it('conexão sem campos não expõe resposta arbitrária ao cliente', async () => {
   await expect(readExternalQuery({ ...row, response_fields: [] }, 'synthetic', '5511999990000', async () => {
-    called = true; return Response.json({ private: 'private-data' });
-  })).rejects.toThrow('Nenhum dado de cliente foi enviado');
-  expect(called).toBe(false);
+    return Response.json({ data: [{ whatsapp: '5511999990000', private: 'private-data', senha: 'private-password' }] });
+  })).rejects.toThrow('Não consegui confirmar');
+});
+const unconfigured = { ...row, nome: 'Consulta de assinatura', function_name: 'consultar_assinatura', description: 'Consulta o cadastro do cliente pelo WhatsApp.', ai_instruction: 'Informe o plano e a data de vencimento, sem inventar datas.', trigger_terms: [], response_fields: [] };
+it('reconhece vencimento pela configuração quando faltam termos, preservando regras explícitas', () => {
+  expect(externalConnectionMatches(unconfigured, 'Qual meu vencimento ?')).toBe(true);
+  expect(externalConnectionMatches(unconfigured, 'Quando vence?')).toBe(true);
+  expect(externalConnectionMatches({ ...unconfigured, ai_instruction: 'Nunca revele senha, usuário, acesso ou chaves.' }, 'Esqueci minha senha e usuário')).toBe(false);
+  expect(externalConnectionMatches(unconfigured, 'Olá, quero saber qual aplicativo usar na LG')).toBe(false);
+  expect(externalConnectionMatches({ ...unconfigured, trigger_terms: ['plano'] }, 'Qual meu vencimento ?')).toBe(false);
+});
+it('vencimento consulta a API salva sem campos ocultos, sem cair em agente nem enviar dados privados', async () => {
+  const chain = { select: () => chain, eq: (_name, id) => { expect(id).toBe(draft.companyId); return chain; }, order: () => chain, limit: async () => ({ data: [unconfigured], error: null }) };
+  unconfigured.ai_instruction = '';
+  unconfigured.description += ' Consulte o vencimento.';
+  let called = false;
+  const result = await getExternalWhatsappReply({ from: () => chain }, draft.companyId, { remoteJid: '5511999990000@s.whatsapp.net' }, 'Qual meu vencimento ?', async (url, init) => {
+    called = true;
+    expect(new URL(url).searchParams.get('telefone')).toBe('5511999990000');
+    expect(init.method).toBe('GET');
+    return Response.json({ data: [{ whatsapp: '5511999990000', senha: 'private-password', servicos: [{ plano: 'Mensal', vencimento: '2027-01-31', situacao: 'ativo', token: 'private-token' }] }] });
+  });
+  expect(called).toBe(true);
+  expect(result.parts.join(' ')).toContain('Vencimento: 2027-01-31');
+  expect(result.parts.join(' ')).not.toMatch(/agente|encaminh|transfer/i);
+  expect(JSON.stringify(result)).not.toMatch(/private-password|private-token/);
+});
+it('erro HTTP da API salva é respondido diretamente sem encaminhamento ou data inventada', async () => {
+  const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: async () => ({ data: [unconfigured], error: null }) };
+  const result = await getExternalWhatsappReply({ from: () => chain }, draft.companyId, { remoteJid: '5511999990000@s.whatsapp.net' }, 'Qual meu vencimento ?', async () => new Response('private-body', { status: 403 }));
+  expect(result.parts.join(' ')).toContain('HTTP 403');
+  expect(result.parts.join(' ')).not.toMatch(/agente|encaminh|transfer|private-body|2027/i);
+});
+it('leitura automática mantém verificação de WhatsApp e recusa excesso sem cortar', async () => {
+  await expect(readExternalQuery({ ...row, response_fields: [] }, '', '5511999990000', async () => Response.json({ data: [{ whatsapp: '5511988880000', vencimento: '2027-01-31' }] }))).rejects.toThrow('cadastro único');
+  await expect(readExternalQuery({ ...row, response_fields: [] }, '', '5511999990000', async () => Response.json({ data: [{ whatsapp: '5511999990000', servicos: Array.from({ length: 11 }, () => ({ vencimento: '2027-01-31' })) }] }))).rejects.toThrow('Nada foi cortado');
 });

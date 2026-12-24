@@ -321,12 +321,12 @@ export const testAiReply = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const companyId = await resolveTestCompanyId(supabase, userId, data.companyId);
-    const { externalMatches } = await import("./external-api");
+    const { externalConnectionMatches } = await import("./external-api");
     const { data: externalConnections, error: externalError } = await supabase.from("external_api_connections")
-      .select("trigger_terms").eq("company_id", companyId).limit(20);
+      .select("trigger_terms,nome,function_name,description,ai_instruction").eq("company_id", companyId).limit(20);
     if (externalError) throw new Error("Não foi possível consultar as APIs externas.");
-    if ((externalConnections ?? []).some((row) => externalMatches(row.trigger_terms, data.message))) {
-      const reply = "Esta pergunta aciona uma API externa da empresa. A consulta real exige o WhatsApp verificado de quem escreveu; este teste não consulta dados de clientes. Confira pelo WhatsApp após cadastrar e aprovar o endereço em Integrações → APIs externas.";
+    if ((externalConnections ?? []).some((row) => externalConnectionMatches(row, data.message))) {
+      const reply = "Esta pergunta corresponde a uma API externa da empresa. A consulta real exige o WhatsApp verificado de quem escreveu; este teste não consulta dados de clientes. Confira pelo WhatsApp após configurar e ativar a consulta em Integrações → APIs externas.";
       return { reply, parts: [reply], stage: null, system: "", especialista: null, midias: [] as string[] };
     }
     const { lovableAiChat } = await import("./lovable-ai.server");

@@ -50,7 +50,7 @@ export function ExternalApiConnections({ companyId }: { companyId: string; isMas
     const parsed = externalSaveSchema.safeParse({ ...draft, terms: termsText.split(',').map((term) => term.trim()).filter(Boolean), fields });
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Confira os campos.');
     return saveFn({ data: parsed.data });
-  }, onSuccess: async () => { const ready = draft.terms.length > 0 && draft.fields.length > 0; setDraft(empty(companyId)); setOpen(false); toast.success(ready ? 'Consulta salva e ativada para uso pelo agente.' : 'Conexão salva. As regras e os campos do atendimento ainda precisam ser configurados para uso pelo agente.'); await invalidate(); }, onError: (error) => toast.error(err(error)) });
+  }, onSuccess: async () => { setDraft(empty(companyId)); setOpen(false); toast.success('Consulta salva e ativada. A resposta depende dos dados retornados pela API e da verificação do WhatsApp.'); await invalidate(); }, onError: (error) => toast.error(err(error)) });
   const confirm = useMutation({ mutationFn: async () => {
     if (!confirmation) return;
     const data = { companyId, id: confirmation.id, url: confirmation.url };
@@ -65,8 +65,8 @@ export function ExternalApiConnections({ companyId }: { companyId: string; isMas
     </Card>
     {query.isPending ? <p role="status">Carregando consultas externas…</p> : query.isError ? <div role="alert"><p>{err(query.error)}</p><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div> :
       query.data?.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma API externa cadastrada nesta empresa.</p> : query.data?.map((row) => <Card key={row.id} className="p-4 space-y-2">
-        <div className="flex flex-wrap justify-between gap-2"><strong>{row.nome}</strong><span className="text-xs text-muted-foreground">{!row.trigger_terms.length || !(row.response_fields as unknown as ExternalDraft['fields']).length ? 'Conexão salva — atendimento não configurado' : row.approved ? 'Consulta ativa' : 'Aguardando ativação da empresa'}</span></div>
-        <p className="text-xs break-all text-muted-foreground">{row.url}</p><p className="text-sm">Quando consultar: {row.trigger_terms.join(', ')}</p>
+        <div className="flex flex-wrap justify-between gap-2"><strong>{row.nome}</strong><span className="text-xs text-muted-foreground">{row.approved ? 'Consulta ativa' : 'Aguardando ativação da empresa'}</span></div>
+        <p className="text-xs break-all text-muted-foreground">{row.url}</p><p className="text-sm">Quando consultar: {row.trigger_terms.length ? row.trigger_terms.join(', ') : 'Conforme a descrição e a instrução para IA'}</p>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => {
           setTestPhone(''); test.reset();
           setDraft({ companyId, id: row.id, nome: row.nome, url: row.url, apiKey: '', authType: row.auth_type as ExternalDraft['authType'], headerName: row.header_name,

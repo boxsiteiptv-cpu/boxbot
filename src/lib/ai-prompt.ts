@@ -281,6 +281,9 @@ ESTILO DE MENSAGEM (WhatsApp humano):
 - Não soe como robô ("Como posso ajudá-lo hoje?"). Soe como um atendente real e atencioso.`,
   ];
 
+  blocos.push(`ATENDIMENTO DIRETO (OBRIGATÓRIO):
+Não mencione agentes internos, números de agentes, distribuidor ou roteamento ao cliente. Não anuncie encaminhamento para outro agente. Continue o atendimento de forma natural; quando não puder verificar uma informação, diga isso claramente, sem inventar dados nem prometer uma transferência que não ocorreu.`);
+
   if (partes) {
     blocos.push(
       `FORMATO DA RESPOSTA (OBRIGATÓRIO):
@@ -321,6 +324,10 @@ Escolha 1 entre estas etapas reais do CRM da empresa. ` +
 
 export interface AgendarBrief { inicio: string; fim: string; titulo: string; }
 
+export function clientFacingReply(text: string) {
+  return /\b(?:agentes?|distribuidor)\b/i.test(text) ? 'Não consegui confirmar essa informação agora.' : text;
+}
+
 export function parseAiOutput(
   raw: string,
   stages?: StageBrief[],
@@ -360,6 +367,7 @@ export function parseAiOutput(
   const parts = text
     .split(PART_SEPARATOR)
     .map((p) => p.trim())
+    .map(clientFacingReply)
     .filter((p) => p.length > 0)
     .slice(0, 3);
   return { parts: parts.length ? parts : [text.trim()].filter(Boolean), stage, agendar };

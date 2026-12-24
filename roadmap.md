@@ -64,4 +64,8 @@
 - [x] Adicionar botão para testar consulta antes de salvar, sem persistir chave ou dados e mantendo aprovação de endereço e acesso por empresa; 17 testes da integração passaram e avisos conferidos na tela sem chamar API externa real.
 - [x] Liberar teste e ativação de API para responsáveis e administradores da própria empresa, sem exigir Master e preservando consultas GET e identidade do cliente; permissões verificadas em testes.
 - [x] Corrigir salvamento sem exigir os campos retirados da tela, preservando configurações existentes e sem expor dados arbitrários ao agente; salvar, reabrir e excluir conexão temporária conferidos no navegador e 24 testes da integração passaram.
-- [ ] Definir configuração do atendimento para conexões novas sem regras ou campos de resposta; depende da escolha do dono sobre substituir os campos removidos por descrição/instrução ou outra configuração. Salvar e testar estão liberados, mas não geram essas regras automaticamente.
+- [x] Reconhecer perguntas pela descrição/instrução quando não há termos e ler somente plano, situação e vencimento dos campos padrão de assinaturas, após verificar WhatsApp; regras explícitas preservadas.
+- [x] Impedir que pergunta de vencimento ignore a API salva e caia em encaminhamento interno; conferido no teste da tela com a conexão real e nos testes da consulta.
+- [x] Não mencionar agentes internos ao cliente nas respostas, inclusive com prompt personalizado; filtro e regra de atendimento testados.
+- [x] Responder com dados verificados da API salva mesmo sem campos ocultos, preservando o WhatsApp e sem revelar senhas ou chaves; resposta com data e erro HTTP 403 testados com dados fictícios.
+- [ ] Confirmar vencimento pela API real no WhatsApp após publicação — teste da conexão salva ainda retorna HTTP 403; depende do serviço externo aceitar a consulta.

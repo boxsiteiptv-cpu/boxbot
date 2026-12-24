@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { externalMatches, externalPath, validateExternalUrl, externalHeaderSchema, externalParameterSchema, type ExternalTestDraft } from './external-api';
+import { externalConnectionMatches, externalPath, validateExternalUrl, externalHeaderSchema, externalParameterSchema, type ExternalTestDraft } from './external-api';
 import { assertExternalCompanyAccess } from './external-api-credentials.server';
 import { decryptExternalKey } from './external-api-credentials.server';
 import { sameExternalPhone, verifiedExternalPhone } from './external-api';
@@ -76,15 +76,13 @@ export async function testExternalRequest(data: ExternalTestDraft, apiKey: strin
 }
 
 export async function readExternalQuery(connection: Connection, apiKey: string, phone: string, fetcher: typeof fetch = fetch) {
-  if (!Array.isArray(connection.response_fields) || !connection.response_fields.length) {
-    throw new Error('Esta consulta ainda não tem campos de resposta configurados. Nenhum dado de cliente foi enviado.');
-  }
   const { body } = await fetchExternalJson(connection, apiKey, phone, fetcher);
   const root = externalPath(body, connection.response_root);
   const rows = Array.isArray(root) ? root : root && typeof root === 'object' ? [root] : [];
   const matches = rows.filter((row) => sameExternalPhone(externalPath(row, connection.response_phone_path), phone));
   if (matches.length !== 1) throw new Error('Não encontrei um cadastro único para seu WhatsApp na API externa. Nenhum dado de outro cliente foi enviado.');
   const fields = connection.response_fields as unknown as Array<{ label: string; path: string }>;
+  if (!Array.isArray(fields) || !fields.length) return readStandardSubscriptionFields(matches[0]);
   const parts = fields.map((field) => {
     const value = externalPath(matches[0], field.path);
     if (value === undefined || value === null) return `${field.label}: não informado`;
@@ -96,12 +94,37 @@ export async function readExternalQuery(connection: Connection, apiKey: string, 
   return reply;
 }
 
+/** Restricted informational fields only, after the customer row's WhatsApp was verified. */
+export function readStandardSubscriptionFields(customer: unknown) {
+  const allowed = [{ label: 'Plano', path: 'plano' }, { label: 'Situação', path: 'situacao' },
+    { label: 'Situação', path: 'status' }, { label: 'Vencimento', path: 'vencimento' },
+    { label: 'Vencimento', path: 'data_vencimento' }, { label: 'Vencimento', path: 'due_date' }];
+  const read = (row: unknown) => allowed.flatMap((field) => {
+    const value = externalPath(row, field.path);
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? [`${field.label}: ${String(value)}`] : [];
+  });
+  const parts = read(customer);
+  for (const path of ['servicos', 'assinaturas']) {
+    const services = externalPath(customer, path);
+    if (!Array.isArray(services)) continue;
+    if (services.length > 10) throw new Error('A consulta retornou mais de 10 assinaturas. Nada foi cortado; ajuste a consulta no serviço.');
+    services.forEach((service, index) => {
+      const values = read(service);
+      if (values.length) parts.push(`Assinatura ${index + 1}\n${values.join('\n')}`);
+    });
+  }
+  if (!parts.length) throw new Error('A API não retornou plano, situação ou vencimento verificáveis para seu cadastro. Não consegui confirmar essa informação.');
+  const reply = parts.join('\n');
+  if (reply.length > 3500) throw new Error('A consulta ultrapassa o tamanho de envio. Nada foi cortado; reduza os campos configurados.');
+  return reply;
+}
+
 /** Caller already verified the WhatsApp token, company, pause, hours and usage controls. */
-export async function getExternalWhatsappReply(db: SupabaseClient<Database>, companyId: string, key: { remoteJid?: unknown; remoteJidAlt?: unknown }, text: string) {
+export async function getExternalWhatsappReply(db: SupabaseClient<Database>, companyId: string, key: { remoteJid?: unknown; remoteJidAlt?: unknown }, text: string, fetcher: typeof fetch = fetch) {
   const { data: rows, error } = await db.from('external_api_connections').select('*').eq('company_id', companyId)
     .order('created_at', { ascending: true }).limit(21);
   if (error) throw new Error('Não foi possível consultar as integrações externas.');
-  const matching = (rows ?? []).filter((row) => externalMatches(row.trigger_terms, text));
+  const matching = (rows ?? []).filter((row) => externalConnectionMatches(row, text));
   if (!matching.length) return null;
   if (matching.length > 1) return { parts: ['Há mais de uma consulta configurada para esta pergunta. Peça ao responsável para ajustar as regras.'], target: null, access: false };
   const connection = matching[0]!;
@@ -109,10 +132,11 @@ export async function getExternalWhatsappReply(db: SupabaseClient<Database>, com
   if (!phone) return { parts: ['Não consegui confirmar seu WhatsApp para consultar a API externa. Fale com o responsável.'], target: null, access: false };
   try {
     const apiKey = connection.key_ciphertext ? await decryptExternalKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
-    const reply = await readExternalQuery(connection, apiKey, phone);
+    const reply = await readExternalQuery(connection, apiKey, phone, fetcher);
     const { formatExternalReply } = await import('./external-api-instruction.server');
     const formatted = await formatExternalReply(connection.ai_instruction, reply, text);
-    return { parts: [formatted], target: phone, access: false };
+    const { clientFacingReply } = await import('./ai-prompt');
+    return { parts: [clientFacingReply(formatted)], target: phone, access: false };
   } catch (error) {
     return { parts: [error instanceof Error ? error.message : 'Não consegui consultar a API externa.'], target: phone, access: false };
   }
