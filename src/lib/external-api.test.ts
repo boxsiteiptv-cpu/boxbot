@@ -16,7 +16,7 @@ it('exige aprovação do Master antes de qualquer acesso externo', async () => {
 });
 it('consulta somente com GET e devolve somente campos escolhidos do WhatsApp correspondente', async () => {
   const reply = await readExternalQuery(row, 'synthetic', '5511999990000', async (url, init) => {
-    expect(init.method).toBe('GET'); expect(init.redirect).toBe('error');
+    expect(init.method).toBe('GET'); expect(init.redirect).toBe('manual'); expect('cache' in init).toBe(false);
     expect(new URL(url).searchParams.get('telefone')).toBe('5511999990000');
     return Response.json({ data: [{ whatsapp: '5511988880000', plano: 'Outro' }, { whatsapp: '5511999990000', plano: 'Mensal', secret: 'synthetic' }] });
   });

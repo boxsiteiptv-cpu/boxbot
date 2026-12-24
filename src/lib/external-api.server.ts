@@ -23,8 +23,8 @@ export async function readExternalQuery(connection: Connection, apiKey: string, 
   if (connection.auth_type === 'bearer') headers['Authorization'] = `Bearer ${apiKey}`;
   else if (connection.auth_type === 'header') headers[connection.header_name] = apiKey;
   let response: Response;
-  try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000) }); }
-  catch { throw new Error('Não consegui alcançar a API externa. Confira o endereço e a disponibilidade do serviço.'); }
+  try { response = await fetcher(url.toString(), { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(12000) }); }
+  catch (cause) { console.warn('[external-api] unreachable', cause instanceof Error ? `${cause.name}: ${cause.message.slice(0, 200)}` : 'unknown'); throw new Error('Não consegui alcançar a API externa. Confira o endereço e a disponibilidade do serviço.'); }
   if (!response.ok) { await response.body?.cancel(); throw new Error(`A API externa recusou a consulta (HTTP ${response.status}). Confira chave, assinatura e permissões no serviço.`); }
   if (!/application\/(?:[a-z0-9.+-]*\+)?json/i.test(response.headers.get('content-type') ?? '')) throw new Error('A API não retornou JSON. Confira a documentação do serviço.');
   const reader = response.body?.getReader();

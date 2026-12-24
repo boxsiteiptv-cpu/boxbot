@@ -66,15 +66,21 @@ async function gestorFailure(response: Response): Promise<Error> {
   return new Error(gestorErrorMessage(response.status));
 }
 
+// The published server (workerd) rejects redirect:"error" and the cache option before sending anything;
+// redirect:"manual" returns the 3xx itself, which the status check below refuses.
 /** Read-only probe; provider bodies and customer credentials never reach logs or the browser. */
 export async function probeGestorConnection(apiKey: string, deviceId: string, fetcher: typeof fetch = fetch) {
   let response: Response;
   try {
     response = await fetcher(`${BASE_URL}/clientes?per_page=1`, {
       method: "GET", headers: { Authorization: `Bearer ${apiKey}`, "X-Device-Id": deviceId, Accept: "application/json" },
-      signal: AbortSignal.timeout(12000), redirect: "error", cache: "no-store",
+      signal: AbortSignal.timeout(12000), redirect: "manual",
     });
-  } catch { throw new Error("Não foi possível alcançar o Gestor Tec Pro. Confira a disponibilidade do serviço e tente novamente."); }
+  } catch (cause) {
+    // Reason only: never the key, the address query or a provider body.
+    console.warn("[gestor-tec-pro] unreachable", cause instanceof Error ? `${cause.name}: ${cause.message.slice(0, 200)}` : "unknown");
+    throw new Error("Não foi possível alcançar o Gestor Tec Pro. Confira a disponibilidade do serviço e tente novamente.");
+  }
   if (!response.ok) throw await gestorFailure(response);
   let body: unknown;
   try { body = await response.json(); } catch { throw new Error("O Gestor Tec Pro retornou uma resposta incompatível com a documentação."); }
@@ -95,7 +101,7 @@ export async function lookupGestorReply(
     try {
       response = await fetcher(`${BASE_URL}${path}`, { method: "GET",
         headers: { Authorization: `Bearer ${apiKey}`, "X-Device-Id": deviceId, Accept: "application/json" },
-        signal: AbortSignal.timeout(12000), redirect: "error", cache: "no-store" });
+        signal: AbortSignal.timeout(12000), redirect: "manual" });
     } catch { throw new Error("Não consegui consultar o gestor agora. Tente novamente mais tarde ou fale com o responsável."); }
     if (!response.ok) throw await gestorFailure(response);
     try { return await response.json() as unknown; } catch { throw new Error("O gestor retornou dados incompatíveis. Peça ao responsável para conferir o cadastro."); }

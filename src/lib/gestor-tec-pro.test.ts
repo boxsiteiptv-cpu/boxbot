@@ -127,3 +127,14 @@ it('envio protegido é reconhecido sem guardar o acesso em texto no eco', async 
     delete() { return this; } };
   expect(await consumeAppOutboundEcho({ from: () => query }, companyA, '5511999990000', 'synthetic-access')).toBe(true);
 });
+
+describe("gestor request options", () => {
+  it("uses only options the published server accepts and refuses a redirect", async () => {
+    const { probeGestorConnection } = await import("./gestor-tec-pro.server");
+    let seen: RequestInit | undefined;
+    const fetcher = (async (_url: unknown, init?: RequestInit) => { seen = init; return new Response(null, { status: 302, headers: { location: "https://example.com" } }); }) as typeof fetch;
+    await expect(probeGestorConnection("key", "device", fetcher)).rejects.toThrow("não concluiu a consulta");
+    expect(seen?.redirect).toBe("manual");
+    expect(seen && "cache" in seen).toBe(false);
+  });
+});
