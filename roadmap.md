@@ -51,12 +51,10 @@
 - [x] Enviar o “digitando…” também ao endereço interno da conversa buscado no servidor do WhatsApp quando o aviso não o traz.
 - [ ] Conferir no celular a mídia da TV LG e os pontinhos — depende de mensagem real após a publicação.
 
-- [x] Adicionar conexão segura com Gestor Tec Pro exclusiva da Boxbot, com teste somente de leitura e chave cifrada; tela e recarregamento conferidos.
-- [x] Integrar consultas de plano/vencimento e envio protegido de acesso somente ao WhatsApp cadastrado no Gestor Tec Pro; testes sintéticos passaram.
 
 - [x] Disponibilizar consultas REST pelo agente para outras APIs externas, com chave individual, GET/JSON, campos escolhidos e aprovação do endereço pelo Master; tela conferida em duas empresas e 137 testes passaram.
 
-- [ ] Validar Gestor Tec Pro com chave real e atendimento no WhatsApp — depende de cadastrar a chave da Boxbot e enviar mensagem do número cadastrado no gestor.
 - [ ] Validar outra API externa real — depende de endereço, chave e mapeamento conforme documentação do serviço e aprovação do Master.
 
-- [x] Responder todos os cadastros do mesmo WhatsApp no Gestor Tec Pro, inclusive vencidos, com conferência individual, identificação por cadastro e sem envio parcial; 21 testes da integração passaram.
+
+- [x] Retirar integração específica do Gestor e manter somente APIs externas genéricas; 124 testes passaram e formulário conferido pelo acesso Master, sem salvar dados reais.

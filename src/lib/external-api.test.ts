@@ -39,3 +39,24 @@ it('termos do administrador acionam a consulta sem mudar prompts', () => {
 it('não aceita campos de senha ou chave em consultas genéricas', () => {
   expect(externalSaveSchema.safeParse({ companyId: '11111111-1111-4111-8111-111111111111', nome: 'Teste', url: row.url, apiKey: 'synthetic', authType: 'bearer', headerName: 'X-API-Key', terms: ['plano'], phoneParam: 'telefone', responseRoot: 'data', phonePath: 'whatsapp', fields: [{ label: 'Senha', path: 'senha' }] }).success).toBe(false);
 });
+
+import { assertExternalCompanyAccess, encryptExternalKey, decryptExternalKey } from './external-api-credentials.server';
+import { verifiedExternalPhone, sameExternalPhone } from './external-api';
+it('mantém a chave isolada por empresa e conexão', async () => {
+  const stored = await encryptExternalKey('synthetic-key', 'company-a:connection-a', 'synthetic-secret');
+  expect(await decryptExternalKey(stored, 'company-a:connection-a', 'synthetic-secret')).toBe('synthetic-key');
+  await expect(decryptExternalKey(stored, 'company-b:connection-a', 'synthetic-secret')).rejects.toThrow();
+  await expect(decryptExternalKey(stored, 'company-a:connection-b', 'synthetic-secret')).rejects.toThrow();
+});
+it('autoriza somente administradores da empresa ou Master e recusa falha de permissão', async () => {
+  const db = { rpc: async (name, args) => ({ error: null, data: name === 'has_company_role' && args._company_id === 'company-a' }) };
+  await expect(assertExternalCompanyAccess(db, 'company-a')).resolves.toBeUndefined();
+  await expect(assertExternalCompanyAccess(db, 'company-b')).rejects.toThrow('permissão');
+  await expect(assertExternalCompanyAccess({ rpc: async () => ({ error: {}, data: true }) }, 'company-a')).rejects.toThrow('permissão');
+});
+it('reconhece WhatsApp verificado e números brasileiros sem DDI, sem aceitar outro número', () => {
+  expect(verifiedExternalPhone({ remoteJid: '123456789012345@lid', remoteJidAlt: '5511999990000@s.whatsapp.net' })).toBe('5511999990000');
+  expect(verifiedExternalPhone({ remoteJid: '123456789012345@lid' })).toBeNull();
+  expect(sameExternalPhone('11999990000', '5511999990000')).toBe(true);
+  expect(sameExternalPhone('11988880000', '5511999990000')).toBe(false);
+});

@@ -38,3 +38,18 @@ export function externalPath(value: unknown, path: string): unknown {
   }
   return current;
 }
+
+export function verifiedExternalPhone(key: { remoteJid?: unknown; remoteJidAlt?: unknown }): string | null {
+  for (const value of [key.remoteJid, key.remoteJidAlt]) {
+    if (typeof value !== "string") continue;
+    const match = /^(\d{10,15})@(s\.whatsapp\.net|c\.us)$/.exec(value);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+export function sameExternalPhone(registered: unknown, sender: string): boolean {
+  if (typeof registered !== "string" || !/^\d{10,15}$/.test(sender)) return false;
+  const digits = registered.replace(/\D/g, "");
+  // External services may store Brazilian numbers without the country code (DDD + number only).
+  return digits === sender || (/^\d{10,11}$/.test(digits) && `55${digits}` === sender);
+}

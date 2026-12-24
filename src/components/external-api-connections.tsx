@@ -51,7 +51,7 @@ export function ExternalApiConnections({ companyId, isMaster }: { companyId: str
   }, onSuccess: async () => { setConfirmation(null); await invalidate(); }, onError: (error) => toast.error(err(error)) });
   function add() { setDraft(empty(companyId)); setTermsText(''); setFieldsText(''); setOpen(true); }
   return <div className="space-y-4">
-    <Card className="p-5 space-y-3"><h2 className="font-semibold">Outras APIs externas</h2>
+    <Card className="p-5 space-y-3"><h2 className="font-semibold">APIs externas</h2>
       <p className="text-sm text-muted-foreground">Qualquer empresa pode cadastrar sua própria API REST de consulta. Informe o endereço HTTPS e a chave do serviço, sem compartilhar com outras empresas.</p>
       <p className="text-xs text-muted-foreground">Somente consultas GET em JSON. O agente usa o WhatsApp de quem escreveu para buscar um cadastro e mostrar apenas os campos escolhidos. Não cadastra, edita ou confirma pagamentos. APIs com OAuth, SOAP, múltiplos passos ou formatos diferentes exigem adaptação.</p>
       <Button onClick={add}>Adicionar API externa</Button>

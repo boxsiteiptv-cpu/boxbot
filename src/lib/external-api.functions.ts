@@ -6,8 +6,8 @@ import { externalIdentitySchema, externalSaveSchema } from './external-api';
 export const listExternalConnections = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ context, data }) => {
-    const { assertGestorAccess } = await import('./gestor-tec-pro.server');
-    await assertGestorAccess(context.supabase, data.companyId);
+    const { assertExternalCompanyAccess } = await import('./external-api-credentials.server');
+    await assertExternalCompanyAccess(context.supabase, data.companyId);
     const { data: rows, error } = await context.supabase.from('external_api_connections')
       .select('id,company_id,nome,url,auth_type,header_name,trigger_terms,phone_param,response_root,response_phone_path,response_fields,approved,created_at,updated_at')
       .eq('company_id', data.companyId).order('created_at', { ascending: false }).limit(20);
@@ -17,8 +17,8 @@ export const listExternalConnections = createServerFn({ method: 'POST' }).middle
 export const saveExternalConnection = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => externalSaveSchema.parse(input))
   .handler(async ({ context, data }) => {
-    const { assertGestorAccess, encryptGestorKey } = await import('./gestor-tec-pro.server');
-    await assertGestorAccess(context.supabase, data.companyId);
+    const { assertExternalCompanyAccess, encryptExternalKey } = await import('./external-api-credentials.server');
+    await assertExternalCompanyAccess(context.supabase, data.companyId);
     const { externalEncryptionSecret } = await import('./external-api.server');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const id = data.id ?? crypto.randomUUID();
@@ -32,7 +32,7 @@ export const saveExternalConnection = createServerFn({ method: 'POST' }).middlew
       const { count, error } = await supabaseAdmin.from('external_api_connections').select('id', { head: true, count: 'exact' }).eq('company_id', data.companyId);
       if (error || (count ?? 0) >= 20) throw new Error('Não foi possível adicionar: limite de 20 consultas por empresa.');
     }
-    if (data.apiKey) ciphertext = await encryptGestorKey(data.apiKey, `${data.companyId}:${id}`, externalEncryptionSecret());
+    if (data.apiKey) ciphertext = await encryptExternalKey(data.apiKey, `${data.companyId}:${id}`, externalEncryptionSecret());
     if (data.authType !== 'none' && !ciphertext) throw new Error('Informe a chave desta conexão.');
     if (data.authType === 'none') ciphertext = null;
     const payload = { id, company_id: data.companyId, nome: data.nome, url: data.url, auth_type: data.authType,
@@ -57,8 +57,8 @@ export const approveExternalConnection = createServerFn({ method: 'POST' }).midd
 export const deleteExternalConnection = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => externalIdentitySchema.parse(input))
   .handler(async ({ context, data }) => {
-    const { assertGestorAccess } = await import('./gestor-tec-pro.server');
-    await assertGestorAccess(context.supabase, data.companyId);
+    const { assertExternalCompanyAccess } = await import('./external-api-credentials.server');
+    await assertExternalCompanyAccess(context.supabase, data.companyId);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { error } = await supabaseAdmin.from('external_api_connections').delete().eq('id', data.id).eq('company_id', data.companyId);
     if (error) throw new Error('Não foi possível excluir a conexão.');

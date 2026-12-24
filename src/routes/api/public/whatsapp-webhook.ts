@@ -427,29 +427,27 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             return new Response(throttleReason, { status: 200 });
           }
 
-          // The verified sender is the only customer identity accepted by the external gestor.
+          // The verified sender is the only customer identity accepted by the external API.
           // Keep credentials out of model inputs, saved conversation text and CRM previews.
           if (!pendingAttachments.length) {
-            const { getGestorWhatsappReply } = await import("@/lib/gestor-tec-pro.server");
             const { getExternalWhatsappReply } = await import("@/lib/external-api.server");
-            const gestor = await getGestorWhatsappReply(supabaseAdmin, companyId, key, text)
-              ?? await getExternalWhatsappReply(supabaseAdmin, companyId, key, text);
-            if (gestor) {
-              for (const part of gestor.parts) {
+            const external = await getExternalWhatsappReply(supabaseAdmin, companyId, key, text);
+            if (external) {
+              for (const part of external.parts) {
                 if (await isContactPaused(supabaseAdmin, companyId, number)) return new Response("paused-contact", { status: 200 });
                 try {
                   for (const target of typingTargets) void evoSendPresence(instanceName, target, "composing", typingDelayMs(part));
-                  await evoSendText(instanceName, gestor.target ?? number, part, true);
+                  await evoSendText(instanceName, external.target ?? number, part, true);
                 } catch {
-                  console.error("[gestor.send] Não foi possível enviar a resposta do gestor.");
-                  return new Response("gestor-send-failed", { status: 200 });
+                  console.error("[external-api.send] Não foi possível enviar a resposta da API externa.");
+                  return new Response("external-api-send-failed", { status: 200 });
                 }
               }
-              const safeText = gestor.access ? "[Gestor Tec Pro: consulta e envio de acesso ao WhatsApp cadastrado; conteúdo protegido]" : gestor.parts.join("\n\n");
+              const safeText = external.parts.join("\n\n");
               await supabaseAdmin.from("mensagens").insert({ company_id: companyId, user_id: userId, numero: number,
                 contato_nome: pushName ?? null, direcao: "saida", autor: "ia", texto: safeText });
               await upsertCard(supabaseAdmin, companyId, userId, number, pushName, safeText, stages);
-              return new Response("gestor-replied", { status: 200 });
+              return new Response("external-api-replied", { status: 200 });
             }
           }
 

@@ -321,17 +321,6 @@ export const testAiReply = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const companyId = await resolveTestCompanyId(supabase, userId, data.companyId);
-    const { gestorIntent } = await import("./gestor-tec-pro");
-    const { isGestorCompany } = await import("./gestor-tec-pro.server");
-    if (isGestorCompany(companyId) && gestorIntent(data.message)) {
-      const { data: gestor, error } = await supabase.from("gestor_tec_pro_connections")
-        .select("company_id").eq("company_id", companyId).maybeSingle();
-      if (error) throw new Error("Não foi possível consultar a conexão com o gestor.");
-      if (gestor) {
-        const reply = "Esta empresa está conectada ao Gestor Tec Pro. No WhatsApp real, consulto o cadastro pelo número de quem escreveu e envio acessos somente ao WhatsApp cadastrado. Este teste não comprova um número e não consulta nem exibe acessos de clientes. Confira a API em Integrações → Gestor Tec Pro → Testar conexão.";
-        return { reply, parts: [reply], stage: null, system: "", especialista: null, midias: [] as string[] };
-      }
-    }
     const { externalMatches } = await import("./external-api");
     const { data: externalConnections, error: externalError } = await supabase.from("external_api_connections")
       .select("trigger_terms").eq("company_id", companyId).limit(20);

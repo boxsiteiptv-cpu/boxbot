@@ -12,6 +12,6 @@
 - Authorize media library operations through the caller's company role before saving or deleting files, and remove library files before permanent company deletion; this preserves tenant isolation and prevents orphaned media.
 - Choose which registered media to send with a dedicated fixed-model selection over the conversation, falling back to reply markers only if it fails; the text model chosen by a company does not follow send markers reliably.
 
-- Keep Gestor Tec Pro credentials encrypted with company-bound AES-GCM, expose only connection metadata, and resolve access delivery from the authenticated WhatsApp sender; this prevents cross-company and cross-number credential disclosure.
+- Keep generic external API encryption and company authorization in external-api-credentials.server.ts, independent of any named provider; this preserves tenant isolation without coupling generic connections to retired integrations.
 
 - External REST queries use company-encrypted keys, GET-only approved exact endpoints, verified WhatsApp matching and explicit response fields; this limits tenant data disclosure and arbitrary outbound requests. Protected sends store only hashed echoes, not customer credentials.

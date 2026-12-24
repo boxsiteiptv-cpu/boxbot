@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { externalMatches, externalPath, validateExternalUrl } from './external-api';
-import { decryptGestorKey } from './gestor-tec-pro.server';
-import { sameGestorPhone, verifiedGestorPhone } from './gestor-tec-pro';
+import { decryptExternalKey } from './external-api-credentials.server';
+import { sameExternalPhone, verifiedExternalPhone } from './external-api';
 
 type Connection = Database['public']['Tables']['external_api_connections']['Row'];
 export function externalEncryptionSecret() {
@@ -42,7 +42,7 @@ export async function readExternalQuery(connection: Connection, apiKey: string, 
   try { body = JSON.parse(new TextDecoder().decode(buffer)); } catch { throw new Error('A API retornou JSON inválido.'); }
   const root = externalPath(body, connection.response_root);
   const rows = Array.isArray(root) ? root : root && typeof root === 'object' ? [root] : [];
-  const matches = rows.filter((row) => sameGestorPhone(externalPath(row, connection.response_phone_path), phone));
+  const matches = rows.filter((row) => sameExternalPhone(externalPath(row, connection.response_phone_path), phone));
   if (matches.length !== 1) throw new Error('Não encontrei um cadastro único para seu WhatsApp na API externa. Nenhum dado de outro cliente foi enviado.');
   const fields = connection.response_fields as unknown as Array<{ label: string; path: string }>;
   const parts = fields.map((field) => {
@@ -65,10 +65,10 @@ export async function getExternalWhatsappReply(db: SupabaseClient<Database>, com
   if (!matching.length) return null;
   if (matching.length > 1) return { parts: ['Há mais de uma consulta configurada para esta pergunta. Peça ao responsável para ajustar as regras.'], target: null, access: false };
   const connection = matching[0]!;
-  const phone = verifiedGestorPhone(key);
+  const phone = verifiedExternalPhone(key);
   if (!phone) return { parts: ['Não consegui confirmar seu WhatsApp para consultar a API externa. Fale com o responsável.'], target: null, access: false };
   try {
-    const apiKey = connection.key_ciphertext ? await decryptGestorKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
+    const apiKey = connection.key_ciphertext ? await decryptExternalKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
     const reply = await readExternalQuery(connection, apiKey, phone);
     return { parts: [reply], target: phone, access: false };
   } catch (error) {
