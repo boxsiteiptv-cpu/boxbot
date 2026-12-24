@@ -60,3 +60,4 @@
 - [x] Retirar integração específica do Gestor e manter somente APIs externas genéricas; 124 testes passaram e formulário conferido pelo acesso Master, sem salvar dados reais.
 
 - [x] Incluir campos de função, método GET, descrição, URL dinâmica, parâmetros, autenticação, cabeçalhos e instrução da IA; 128 testes passaram, salvar/reabrir/excluir conferidos em conexão temporária e resposta da IA testada com assinatura fictícia.
+- [x] Retirar somente da tela os campos de disparo, formato da API e campos de resposta, preservando regras atuais; formulário conferido no navegador sem alterar conexões.
