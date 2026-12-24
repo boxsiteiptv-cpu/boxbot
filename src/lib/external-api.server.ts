@@ -126,6 +126,8 @@ export function readStandardSubscriptionFields(customer: unknown) {
   return reply;
 }
 
+const CUSTOMER_UNAVAILABLE = 'Não consegui confirmar essa informação agora. Tente novamente em instantes ou aguarde nosso atendimento.';
+
 /** Caller already verified the WhatsApp token, company, pause, hours and usage controls. */
 export async function getExternalWhatsappReply(db: SupabaseClient<Database>, companyId: string, key: { remoteJid?: unknown; remoteJidAlt?: unknown }, text: string, fetcher: typeof fetch = fetch) {
   const { data: rows, error } = await db.from('external_api_connections').select('*').eq('company_id', companyId)
@@ -133,10 +135,11 @@ export async function getExternalWhatsappReply(db: SupabaseClient<Database>, com
   if (error) throw new Error('Não foi possível consultar as integrações externas.');
   const matching = (rows ?? []).filter((row) => externalConnectionMatches(row, text));
   if (!matching.length) return null;
-  if (matching.length > 1) return { parts: ['Há mais de uma consulta configurada para esta pergunta. Peça ao responsável para ajustar as regras.'], target: null, access: false };
+  if (matching.length > 1) console.warn('[external-api] more than one connection matches', companyId);
+  if (matching.length > 1) return { parts: [CUSTOMER_UNAVAILABLE], target: null, access: false };
   const connection = matching[0]!;
   const phone = verifiedExternalPhone(key);
-  if (!phone) return { parts: ['Não consegui confirmar seu WhatsApp para consultar a API externa. Fale com o responsável.'], target: null, access: false };
+  if (!phone) return { parts: [CUSTOMER_UNAVAILABLE], target: null, access: false };
   try {
     const apiKey = connection.key_ciphertext ? await decryptExternalKey(connection.key_ciphertext, `${companyId}:${connection.id}`, externalEncryptionSecret()) : '';
     const reply = await readExternalQuery(connection, apiKey, phone, fetcher);
@@ -145,6 +148,8 @@ export async function getExternalWhatsappReply(db: SupabaseClient<Database>, com
     const { clientFacingReply } = await import('./ai-prompt');
     return { parts: [clientFacingReply(formatted)], target: phone, access: false };
   } catch (error) {
-    return { parts: [error instanceof Error ? error.message : 'Não consegui consultar a API externa.'], target: phone, access: false };
+    // The reason is for the company, never for the customer on WhatsApp.
+    console.warn('[external-api] whatsapp reply failed', error instanceof Error ? error.message.slice(0, 200) : 'unknown');
+    return { parts: [CUSTOMER_UNAVAILABLE], target: phone, access: false };
   }
 }

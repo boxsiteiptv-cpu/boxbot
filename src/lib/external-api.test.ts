@@ -200,10 +200,15 @@ it('vencimento consulta a API salva sem campos ocultos, sem cair em agente nem e
 it('erro HTTP da API salva é respondido diretamente sem encaminhamento ou data inventada', async () => {
   const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: async () => ({ data: [unconfigured], error: null }) };
   const result = await getExternalWhatsappReply({ from: () => chain }, draft.companyId, { remoteJid: '5511999990000@s.whatsapp.net' }, 'Qual meu vencimento ?', async () => new Response('private-body', { status: 403 }));
-  expect(result.parts.join(' ')).toContain('HTTP 403');
-  expect(result.parts.join(' ')).not.toMatch(/agente|encaminh|transfer|private-body|2027/i);
+  expect(result.parts.join(' ')).toContain('Não consegui confirmar essa informação agora');
+  expect(result.parts.join(' ')).not.toMatch(/HTTP|API|chave|agente|encaminh|transfer|private-body|2027/i);
 });
 it('leitura automática mantém verificação de WhatsApp e recusa excesso sem cortar', async () => {
   await expect(readExternalQuery({ ...row, response_fields: [] }, '', '5511999990000', async () => Response.json({ data: [{ whatsapp: '5511988880000', vencimento: '2027-01-31' }] }))).rejects.toThrow('cadastro único');
   await expect(readExternalQuery({ ...row, response_fields: [] }, '', '5511999990000', async () => Response.json({ data: [{ whatsapp: '5511999990000', servicos: Array.from({ length: 11 }, () => ({ vencimento: '2027-01-31' })) }] }))).rejects.toThrow('Nada foi cortado');
+});
+
+it('recusa informa se veio da API ou da proteção do serviço', async () => {
+  await expect(readExternalQuery(row, '', '5511999990000', async () => new Response('<html>blocked</html>', { status: 403, headers: { 'content-type': 'text/html' } }))).rejects.toThrow('proteção do serviço');
+  await expect(readExternalQuery(row, '', '5511999990000', async () => Response.json({ erro: {} }, { status: 403 }))).rejects.toThrow('limite de dispositivos');
 });
