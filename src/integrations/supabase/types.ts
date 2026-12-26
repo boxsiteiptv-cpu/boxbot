@@ -873,6 +873,36 @@ export type Database = {
           },
         ]
       }
+      company_platform_gpt_access: {
+        Row: {
+          company_id: string
+          enabled: boolean
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          enabled?: boolean
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          company_id?: string
+          enabled?: boolean
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_platform_gpt_access_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "company"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_user: {
         Row: {
           ativo: boolean

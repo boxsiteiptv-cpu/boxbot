@@ -18,4 +18,4 @@
 
 - External API response instructions use the Gateway SDK on verified selected fields only, never raw provider bodies or credentials; this keeps optional AI wording separate from customer authorization and external actions.
 
-- Keep the platform OpenAI key encrypted in a policy-less table reached only by server code after a Master check, and resolve it server-side (company key first, platform key as fallback); this keeps the Master key out of every company-readable row and response.
+- Keep the platform OpenAI key encrypted in a policy-less table and require a Master-written company-scoped grant before server-side fallback (company key first); this prevents implicit access through blank keys and keeps the Master key out of company-readable rows and responses.

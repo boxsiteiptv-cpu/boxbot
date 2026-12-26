@@ -48,7 +48,7 @@ export function PlatformGptKeyCard() {
         <div>
           <h2 className="font-semibold flex items-center gap-2"><KeyRound className="size-4" /> Chave do GPT da plataforma</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            As empresas que escolherem o GPT sem informar chave própria usam esta chave. Elas nunca veem nem acessam o valor,
+            Somente as empresas que você autorizar e salvar individualmente podem usar esta chave. Deixar a chave da empresa em branco não libera o uso. Elas nunca veem nem acessam o valor,
             e a chave salva não é exibida de novo nem para o Master. O uso é cobrado na sua conta da OpenAI.
           </p>
         </div>

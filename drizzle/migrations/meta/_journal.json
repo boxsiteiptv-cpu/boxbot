@@ -176,6 +176,13 @@
       "when": 1798322625327,
       "tag": "0024_platform_ai_key",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798323870862,
+      "tag": "0025_company_platform_gpt_authorization",
+      "breakpoints": true
     }
   ]
 }

@@ -21,11 +21,18 @@ export async function readPlatformOpenAiKey(admin: any): Promise<string> {
   }
 }
 
-/** Chave que a empresa usa no GPT: a própria, se preenchida; senão, a do Master. Nunca devolver ao navegador. */
-export async function resolveOpenAiKey(admin: any, ownKey: string | null | undefined): Promise<string> {
+export async function companyPlatformGptAuthorized(admin: any, companyId: string): Promise<boolean> {
+  const { data, error } = await admin.from("company_platform_gpt_access").select("enabled").eq("company_id", companyId).maybeSingle();
+  if (error) throw new Error("Não foi possível conferir a autorização do GPT.");
+  return data?.enabled === true;
+}
+
+/** Nunca devolver a chave ao navegador; sem autorização explícita não há fallback. */
+export async function resolveOpenAiKey(admin: any, ownKey: string | null | undefined, companyId: string): Promise<string> {
   const own = pickOpenAiKey(ownKey, "");
   if (own.key) return own.key;
-  return pickOpenAiKey("", await readPlatformOpenAiKey(admin)).key;
+  if (!await companyPlatformGptAuthorized(admin, companyId)) return "";
+  return pickOpenAiKey("", await readPlatformOpenAiKey(admin), true).key;
 }
 
 export async function platformOpenAiKeyStatus(admin: any) {

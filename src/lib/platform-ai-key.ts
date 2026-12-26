@@ -1,11 +1,11 @@
-// Regra de qual chave do GPT uma empresa usa: a própria, quando preenchida; senão, a da plataforma (Master).
+// Chave própria tem prioridade; chave do servidor exige autorização individual do Master.
 export type OpenAiKeySource = "empresa" | "plataforma" | "nenhuma";
 
-export function pickOpenAiKey(ownKey: string | null | undefined, platformKey: string | null | undefined): { key: string; source: OpenAiKeySource } {
+export function pickOpenAiKey(ownKey: string | null | undefined, platformKey: string | null | undefined, authorized = false): { key: string; source: OpenAiKeySource } {
   const own = (ownKey ?? "").trim();
   if (own) return { key: own, source: "empresa" };
   const platform = (platformKey ?? "").trim();
-  if (platform) return { key: platform, source: "plataforma" };
+  if (authorized && platform) return { key: platform, source: "plataforma" };
   return { key: "", source: "nenhuma" };
 }
 

@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -15,7 +16,7 @@ import { Bot, Loader2, Save, Send, Sparkles, Plus, Trash2, Calendar, CheckCircle
 import { brand } from "@/config/brand";
 import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { testAiReply } from "@/lib/evolution.functions";
-import { platformGptAvailable } from "@/lib/platform-ai-key.functions";
+import { platformGptAvailable, setCompanyPlatformGpt } from "@/lib/platform-ai-key.functions";
 import { startGoogleOAuth, disconnectGoogle } from "@/lib/google.functions";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { IA_PAUSE_MINUTES, pauseMinutesLabel } from "@/lib/ia-pause";
@@ -127,7 +128,27 @@ function AgentePage() {
   const gDisc = useServerFn(disconnectGoogle);
   const gptAvail = useServerFn(platformGptAvailable);
   const [platformGpt, setPlatformGpt] = useState(false);
-  useEffect(() => { gptAvail({}).then((r) => setPlatformGpt(r.available)).catch(() => setPlatformGpt(false)); }, []);
+  const [serverAuthorized, setServerAuthorized] = useState(false);
+  const [serverConfigured, setServerConfigured] = useState(false);
+  const saveServerGpt = useServerFn(setCompanyPlatformGpt);
+  const serverGptMutation = useMutation({
+    mutationFn: (enabled: boolean) => saveServerGpt({ data: { companyId: companyId!, enabled } }),
+    onSuccess: async (r) => {
+      setPlatformGpt(r.available); setServerAuthorized(r.authorized);
+      await reload();
+      toast.success(r.authorized ? "Chave do servidor ativada e salva para esta empresa" : "Autorização da chave do servidor removida");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  useEffect(() => {
+    setPlatformGpt(false); setServerAuthorized(false); setServerConfigured(false);
+    if (!companyId) return;
+    let current = true;
+    gptAvail({ data: { companyId } }).then((r) => {
+      if (current) { setPlatformGpt(r.available); setServerAuthorized(r.authorized); setServerConfigured(r.configured); }
+    }).catch(() => { if (current) setPlatformGpt(false); });
+    return () => { current = false; };
+  }, [companyId]);
   const [cfg, setCfg] = useState<any>(DEFAULTS);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [google, setGoogle] = useState<any>(null);
@@ -242,7 +263,7 @@ function AgentePage() {
                     <SelectContent>
                       <SelectItem value="gemini">Google Gemini — incluso, sem custo extra</SelectItem>
                       <SelectItem value="openai">
-                        {platformGpt ? "OpenAI (GPT) — incluso ou com sua chave" : "OpenAI (GPT) — sua chave"}
+                        {platformGpt ? "OpenAI (GPT) — chave do servidor disponível" : "OpenAI (GPT) — sua chave"}
                       </SelectItem>
                       <SelectItem value="anthropic">
                         Anthropic (Claude) — sua chave
@@ -250,7 +271,7 @@ function AgentePage() {
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    {platformGpt ? "Gemini e GPT já vêm inclusos. Se preferir, o GPT também funciona com sua própria chave. Claude usa sua própria chave." : "Gemini é o padrão e já vem incluso. GPT e Claude usam sua própria chave, com cobrança pelo respectivo provedor."}
+                    Gemini já vem incluso. GPT exige chave própria ou autorização individual do Master para a chave do servidor. Deixar o campo vazio não libera essa autorização.
                   </p>
                 </div>
 
@@ -268,13 +289,25 @@ function AgentePage() {
 
                 {cfg.ai_provider === "openai" && (
                   <div className="space-y-1.5">
-                    <Label>{platformGpt ? "Sua chave OpenAI (opcional)" : "Chave OpenAI (sk-...)"}</Label>
-                    <Input type="password" value={cfg.openai_api_key} onChange={(e) => up("openai_api_key", e.target.value)} placeholder="sk-..." />
+                    <p className="text-sm font-medium" role="status">
+                      {cfg.openai_api_key?.trim() ? "Usando chave própria da empresa" : platformGpt ? "Usando chave do servidor" : serverAuthorized ? "Chave do servidor autorizada, mas indisponível" : "Chave própria necessária — servidor não autorizado"}
+                    </p>
+                    <Label htmlFor="company-openai-key">{platformGpt ? "Sua chave OpenAI (opcional)" : "Chave OpenAI (sk-...)"}</Label>
+                    <Input id="company-openai-key" type="password" value={cfg.openai_api_key} onChange={(e) => up("openai_api_key", e.target.value)} placeholder="sk-..." />
                     <p className="text-xs text-muted-foreground">
                       {platformGpt
-                        ? "Deixe em branco para usar o GPT incluso na plataforma. Se preencher, sua empresa passa a usar a própria chave, com cobrança pela OpenAI."
-                        : "Pegue em platform.openai.com → API Keys. A chave fica salva apenas para sua empresa."}
+                        ? "O Master autorizou a chave do servidor para esta empresa. Não precisa preencher chave. Se preferir salvar a própria, ela terá prioridade. A chave do servidor nunca é exibida."
+                        : "Sem autorização do Master, deixar em branco não usa a chave do servidor. Informe e salve sua própria chave para usar GPT."}
                     </p>
+                    {ctx.isSuperAdmin && (
+                      <div className="rounded-xl border border-border p-3 space-y-2">
+                        <p className="text-sm font-medium">Autorização do Master para esta empresa</p>
+                        <p className="text-xs text-muted-foreground">Ativar seleciona GPT e substitui a chave própria pela chave protegida do servidor, sem copiar ou mostrar o valor. As demais configurações permanecem iguais.</p>
+                        <Button disabled={serverGptMutation.isPending || !serverConfigured} onClick={() => serverGptMutation.mutate(true)}>Ativar e salvar chave do servidor</Button>
+                        {!serverConfigured && <p className="text-xs text-muted-foreground">Cadastre sua chave em Master → Configurações primeiro.</p>}
+                        {serverAuthorized && <Button variant="outline" disabled={serverGptMutation.isPending} onClick={() => serverGptMutation.mutate(false)}>Remover autorização do servidor</Button>}
+                      </div>
+                    )}
                   </div>
                 )}
                 {cfg.ai_provider === "anthropic" && (

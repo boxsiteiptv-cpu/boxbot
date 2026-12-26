@@ -462,9 +462,9 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
             rawReply = await lovableAiChat(messages, {
               provider: providerChoice,
               model: modelChoice,
-              // Chave própria da empresa quando preenchida; senão, a chave do Master (nunca exposta à empresa).
+              // Chave do servidor somente com autorização individual salva pelo Master.
               openaiKey: providerChoice === "openai"
-                ? await (await import("@/lib/platform-ai-key.server")).resolveOpenAiKey(supabaseAdmin, (cfg as any)?.openai_api_key)
+                ? await (await import("@/lib/platform-ai-key.server")).resolveOpenAiKey(supabaseAdmin, (cfg as any)?.openai_api_key, companyId)
                 : "",
               anthropicKey: (cfg as any)?.anthropic_api_key || "",
             });
