@@ -40,7 +40,7 @@ export async function lovableAiChat(
 
   if (provider === "openai") {
     const key = cfg.openaiKey?.trim();
-    if (!key) throw new Error("Chave OpenAI não configurada na sua empresa.");
+    if (!key) throw new Error("O GPT não está disponível agora: informe sua chave OpenAI ou escolha o Gemini.");
     const model = cfg.model || "gpt-4o-mini";
     return openAiChat(key, model, messages);
   }

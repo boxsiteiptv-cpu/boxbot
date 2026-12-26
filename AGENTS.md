@@ -17,3 +17,5 @@
 - External REST queries use company-encrypted keys, GET-only approved exact endpoints, verified WhatsApp matching and explicit response fields; this limits tenant data disclosure and arbitrary outbound requests. Protected sends store only hashed echoes, not customer credentials.
 
 - External API response instructions use the Gateway SDK on verified selected fields only, never raw provider bodies or credentials; this keeps optional AI wording separate from customer authorization and external actions.
+
+- Keep the platform OpenAI key encrypted in a policy-less table reached only by server code after a Master check, and resolve it server-side (company key first, platform key as fallback); this keeps the Master key out of every company-readable row and response.

@@ -10,6 +10,7 @@ import { Loader2, Plus, X, Save, Copy, CheckCircle2, AlertCircle, BookOpen, Zap 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { brand } from "@/config/brand";
 import { getSuperAdminEmails, setSuperAdminEmails } from "@/lib/master.functions";
+import { PlatformGptKeyCard } from "@/components/platform-gpt-key-card";
 import { getBillingWebhookInfo, listRecentBillingEvents } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/master/configuracoes")({
@@ -211,6 +212,8 @@ function ConfigPage() {
           )}
         </div>
       </Card>
+
+      <PlatformGptKeyCard />
 
       <Card className="p-5 space-y-4">
         <h2 className="font-semibold">Emails de super admin</h2>

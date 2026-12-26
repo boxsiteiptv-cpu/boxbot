@@ -169,6 +169,13 @@
       "when": 1798077579154,
       "tag": "0023_external_api_function_metadata_read",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798322625327,
+      "tag": "0024_platform_ai_key",
+      "breakpoints": true
     }
   ]
 }

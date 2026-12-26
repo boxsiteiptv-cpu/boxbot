@@ -372,7 +372,7 @@ export const testAiReply = createServerFn({ method: "POST" })
       {
         provider,
         model,
-        openaiKey: (cfg as any)?.openai_api_key || "",
+        openaiKey: provider === "openai" ? await resolveTestOpenAiKey((cfg as any)?.openai_api_key) : "",
         anthropicKey: (cfg as any)?.anthropic_api_key || "",
       },
     );
@@ -387,3 +387,10 @@ export const testAiReply = createServerFn({ method: "POST" })
     };
   });
 
+
+// Mesma regra do WhatsApp real: chave própria da empresa ou, sem ela, a do Master.
+async function resolveTestOpenAiKey(ownKey: string | null | undefined) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { resolveOpenAiKey } = await import("./platform-ai-key.server");
+  return resolveOpenAiKey(supabaseAdmin, ownKey);
+}

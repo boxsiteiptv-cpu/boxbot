@@ -15,6 +15,7 @@ import { Bot, Loader2, Save, Send, Sparkles, Plus, Trash2, Calendar, CheckCircle
 import { brand } from "@/config/brand";
 import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { testAiReply } from "@/lib/evolution.functions";
+import { platformGptAvailable } from "@/lib/platform-ai-key.functions";
 import { startGoogleOAuth, disconnectGoogle } from "@/lib/google.functions";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { IA_PAUSE_MINUTES, pauseMinutesLabel } from "@/lib/ia-pause";
@@ -124,6 +125,9 @@ function AgentePage() {
   const test = useServerFn(testAiReply);
   const gStart = useServerFn(startGoogleOAuth);
   const gDisc = useServerFn(disconnectGoogle);
+  const gptAvail = useServerFn(platformGptAvailable);
+  const [platformGpt, setPlatformGpt] = useState(false);
+  useEffect(() => { gptAvail({}).then((r) => setPlatformGpt(r.available)).catch(() => setPlatformGpt(false)); }, []);
   const [cfg, setCfg] = useState<any>(DEFAULTS);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [google, setGoogle] = useState<any>(null);
@@ -238,7 +242,7 @@ function AgentePage() {
                     <SelectContent>
                       <SelectItem value="gemini">Google Gemini — incluso, sem custo extra</SelectItem>
                       <SelectItem value="openai">
-                        OpenAI (GPT) — sua chave
+                        {platformGpt ? "OpenAI (GPT) — incluso ou com sua chave" : "OpenAI (GPT) — sua chave"}
                       </SelectItem>
                       <SelectItem value="anthropic">
                         Anthropic (Claude) — sua chave
@@ -246,7 +250,7 @@ function AgentePage() {
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Gemini é o padrão e já vem incluso. GPT e Claude usam sua própria chave, com cobrança pelo respectivo provedor.
+                    {platformGpt ? "Gemini e GPT já vêm inclusos. Se preferir, o GPT também funciona com sua própria chave. Claude usa sua própria chave." : "Gemini é o padrão e já vem incluso. GPT e Claude usam sua própria chave, com cobrança pelo respectivo provedor."}
                   </p>
                 </div>
 
@@ -264,9 +268,13 @@ function AgentePage() {
 
                 {cfg.ai_provider === "openai" && (
                   <div className="space-y-1.5">
-                    <Label>Chave OpenAI (sk-...)</Label>
+                    <Label>{platformGpt ? "Sua chave OpenAI (opcional)" : "Chave OpenAI (sk-...)"}</Label>
                     <Input type="password" value={cfg.openai_api_key} onChange={(e) => up("openai_api_key", e.target.value)} placeholder="sk-..." />
-                    <p className="text-xs text-muted-foreground">Pegue em platform.openai.com → API Keys. A chave fica salva apenas para sua empresa.</p>
+                    <p className="text-xs text-muted-foreground">
+                      {platformGpt
+                        ? "Deixe em branco para usar o GPT incluso na plataforma. Se preencher, sua empresa passa a usar a própria chave, com cobrança pela OpenAI."
+                        : "Pegue em platform.openai.com → API Keys. A chave fica salva apenas para sua empresa."}
+                    </p>
                   </div>
                 )}
                 {cfg.ai_provider === "anthropic" && (

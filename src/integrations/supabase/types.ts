@@ -1715,6 +1715,28 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_ai_key: {
+        Row: {
+          id: boolean
+          openai_key_ciphertext: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          openai_key_ciphertext: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          openai_key_ciphertext?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       produto: {
         Row: {
           ativo: boolean
