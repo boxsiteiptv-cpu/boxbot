@@ -75,4 +75,4 @@
 
 - [x] Chave do GPT cadastrada só pelo Master (a chave do Edson), usada pelas empresas sem que vejam; empresa pode continuar com a própria chave. Tela do Master e da empresa conferidas com chave fictícia (já removida); 150 testes passaram.
 - [ ] Conferir resposta real do GPT com a chave do Master — depende de o Edson salvar a chave verdadeira em Master → Configurações.
-- [ ] Publicar o site depois de concluir a chave do GPT do Master.
+- [x] Publicar o site depois de concluir a chave do GPT do Master (publicação solicitada).
