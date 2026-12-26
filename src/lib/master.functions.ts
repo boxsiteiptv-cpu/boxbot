@@ -248,7 +248,7 @@ export const deleteCompany = createServerFn({ method: "POST" })
     await assertSuper(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: company, error: companyError }, { data: instance }] = await Promise.all([
-      supabaseAdmin.from("company").select("id,nome").eq("id", data.companyId).maybeSingle(),
+      supabaseAdmin.from("company").select("id,nome,created_by").eq("id", data.companyId).maybeSingle(),
       supabaseAdmin.from("whatsapp_instances").select("instance_name").eq("company_id", data.companyId).maybeSingle(),
     ]);
     if (companyError) throw new Error("Não foi possível validar a empresa.");
@@ -263,7 +263,10 @@ export const deleteCompany = createServerFn({ method: "POST" })
       .eq("company_id", data.companyId);
     if (membershipsError) throw new Error("Não foi possível validar os acessos da empresa.");
 
-    const memberIds = [...new Set((memberships ?? []).map((membership: any) => membership.user_id as string))];
+    const memberIds = [...new Set([
+      ...(memberships ?? []).map((membership: any) => membership.user_id as string),
+      ...(company.created_by ? [company.created_by] : []),
+    ])];
     const protectedUserIds = new Set<string>([context.userId]);
     if (memberIds.length > 0) {
       const { data: masterRoles, error: masterRolesError } = await supabaseAdmin
@@ -279,12 +282,14 @@ export const deleteCompany = createServerFn({ method: "POST" })
       companyId: data.companyId,
       memberships: memberships ?? [],
       protectedUserIds: [...protectedUserIds],
+      createdBy: company.created_by,
     });
-    const ownerIds = [...new Set(
-      (memberships ?? [])
-        .filter((membership: any) => membership.role === "owner")
-        .map((membership: any) => membership.user_id as string),
-    )];
+    const ownerIds = companyOwnerAccountsToDelete({
+      companyId: data.companyId,
+      memberships: memberships ?? [],
+      protectedUserIds: [],
+      createdBy: company.created_by,
+    });
     const contasPreservadas = ownerIds.filter((userId) => !accountsToDelete.includes(userId)).length;
 
     const { removeWhatsappAttachments } = await import("./whatsapp-document.server");

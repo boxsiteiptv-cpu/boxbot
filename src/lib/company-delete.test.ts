@@ -17,6 +17,29 @@ describe("confirmação de exclusão de empresa", () => {
 });
 
 describe("exclusão do acesso do responsável", () => {
+  test("exclui o responsável registrado na criação se o vínculo estiver ausente", () => {
+    expect(companyOwnerAccountsToDelete({
+      companyId: "empresa", memberships: [], protectedUserIds: [], createdBy: "responsavel",
+    })).toEqual(["responsavel"]);
+  });
+
+  test("não exclui criador Master nem transforma membro da equipe em responsável", () => {
+    expect(companyOwnerAccountsToDelete({
+      companyId: "empresa", memberships: [], protectedUserIds: ["master"], createdBy: "master",
+    })).toEqual([]);
+    expect(companyOwnerAccountsToDelete({
+      companyId: "empresa", createdBy: "equipe", protectedUserIds: [],
+      memberships: [{ user_id: "equipe", company_id: "empresa", role: "admin" }],
+    })).toEqual([]);
+  });
+
+  test("prefere o responsável atual e não exclui o antigo criador", () => {
+    expect(companyOwnerAccountsToDelete({
+      companyId: "empresa", createdBy: "antigo", protectedUserIds: [],
+      memberships: [{ user_id: "atual", company_id: "empresa", role: "owner" }],
+    })).toEqual(["atual"]);
+  });
+
   test("exclui o responsável mesmo quando o mesmo login acessa outra empresa", () => {
     const accounts = companyOwnerAccountsToDelete({
       companyId: "empresa-excluida",

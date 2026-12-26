@@ -13,16 +13,22 @@ export function companyOwnerAccountsToDelete(input: {
   companyId: string;
   memberships: readonly CompanyAccountMembership[];
   protectedUserIds: readonly string[];
+  createdBy?: string | null;
 }): string[] {
   const protectedUsers = new Set(input.protectedUserIds);
+  const owners = input.memberships.filter((membership) => (
+    membership.company_id === input.companyId && membership.role === "owner"
+  ));
+  // Older/incomplete registrations may have no owner membership at all.
+  // A known staff membership is never promoted to an owner for deletion.
+  const creatorIsStaff = input.memberships.some((membership) => (
+    membership.company_id === input.companyId &&
+    membership.user_id === input.createdBy && membership.role !== "owner"
+  ));
+  const candidates = owners.map((membership) => membership.user_id);
+  if (owners.length === 0 && input.createdBy && !creatorIsStaff) {
+    candidates.push(input.createdBy);
+  }
 
-  return [...new Set(
-    input.memberships
-      .filter((membership) => (
-        membership.company_id === input.companyId &&
-        membership.role === "owner" &&
-        !protectedUsers.has(membership.user_id)
-      ))
-      .map((membership) => membership.user_id),
-  )];
+  return [...new Set(candidates.filter((userId) => !protectedUsers.has(userId)))];
 }

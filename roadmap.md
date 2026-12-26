@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Reforçar exclusão do login responsável quando o cadastro da empresa não tem vínculo de proprietário, preservando equipe e contas Master; empresa temporária excluída pela tela e banco confirmou ausência do login e dos vínculos; 164 testes passaram.
+
 - [x] Adicionar exclusão confirmada de todas as conversas da empresa aberta, preservando CRM, WhatsApp e mensagens novas; 7 testes passaram e confirmação/cancelamento conferidos na tela, sem apagar dados reais.
 
 - [x] Liberar Financeiro em todos os planos, preservando ativação individual e isolamento entre empresas; regra no banco conferida e 20 testes passaram.
