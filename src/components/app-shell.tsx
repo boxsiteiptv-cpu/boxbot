@@ -97,7 +97,7 @@ export function AppShell({
       {company && <TrialBanner company={company} />}
       {company && (
         <div className="hidden md:flex items-center justify-end gap-2 px-4 py-1.5 bg-[color:var(--panel)]/60 border-b border-[color:var(--hairline)]">
-          <CreditsBadge />
+          <CreditsBadge companyId={company.id} key={company.id} />
         </div>
       )}
 
@@ -140,7 +140,7 @@ export function AppShell({
         />
         <main className="flex-1 px-4 pt-4 pb-28 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
           <div className="hidden md:flex items-center justify-between gap-3 mb-6">
-            <WhatsappStatusPill />
+            <WhatsappStatusPill companyId={company?.id} key={company?.id} />
             <div className="flex items-center gap-2 ml-auto">
               <ThemeToggle />
               <div
@@ -271,11 +271,11 @@ function NavLink({ item, active, primary }: { item: NavItem; active: boolean; pr
   );
 }
 
-function WhatsappStatusPill() {
-  const status = useWhatsappStatus();
+function WhatsappStatusPill({ companyId }: { companyId?: string }) {
+  const status = useWhatsappStatus(companyId);
   const connected = status === "connected";
   const connecting = status === "connecting";
-  const label = connected ? "WhatsApp conectado" : connecting ? "Conectando…" : "WhatsApp desconectado";
+  const label = connected ? "WhatsApp conectado" : connecting ? "Conectando…" : status === "unknown" ? "Consultando WhatsApp…" : "WhatsApp desconectado";
   const color = connected ? "#16a34a" : connecting ? "#f59e0b" : "#dc2626";
   return (
     <div

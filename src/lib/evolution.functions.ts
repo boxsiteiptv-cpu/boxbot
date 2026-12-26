@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequest } from "@tanstack/react-start/server";
 import { calculatePauseUntil } from "./ia-pause";
+import { z } from "zod";
 
 function deriveInstanceName(companyId: string) {
   return `atendezap_${companyId.replace(/-/g, "").slice(0, 16)}`;
@@ -140,16 +141,19 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
 
 export const checkWhatsappStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d) => z.object({ companyId: z.string().uuid().optional() }).parse(d ?? {}))
+  .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await resolveCompanyId(supabase, userId);
+    const { resolveSelectedCompanyId } = await import("./selected-company.server");
+    const companyId = await resolveSelectedCompanyId(supabase, userId, data.companyId);
     const { evoState, evoFetchNumberFromInstance, evoSetWebhook } = await import("./evolution.server");
 
-    const { data: row } = await (supabase as any)
+    const { data: row, error: readError } = await (supabase as any)
       .from("whatsapp_instances")
       .select("instance_name,status,numero,webhook_token,webhook_configured_at")
       .eq("company_id", companyId)
       .maybeSingle();
+    if (readError) throw new Error("Não foi possível consultar o WhatsApp da empresa.");
     if (!row) return { status: "disconnected", state: null, numero: null, qrBase64: null, code: null };
 
     let state: string | null = null;

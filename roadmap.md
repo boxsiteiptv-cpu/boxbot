@@ -79,3 +79,5 @@
 
 - [x] Exigir autorização salva pelo Master por empresa para usar a chave GPT do servidor, sem fallback automático por campo vazio; tela conferida sem salvar dados reais e 156 testes passaram.
 - [ ] Validar ativação e resposta real por empresa com chave do servidor — depende de chave verdadeira cadastrada pelo Master e autorização da empresa.
+
+- [x] Corrigir WhatsApp e créditos ao entrar na empresa pelo Master; navegador confirmou WhatsApp conectado, 4.437 créditos e Atualizar na tela Conexão; 161 testes passaram.

@@ -1,24 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
 
 // Saldo + últimos 20 lançamentos para a empresa atual
 export const getMyCredits = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data: cu } = await context.supabase
-      .from("company_user")
-      .select("company_id")
-      .eq("user_id", context.userId)
-      .eq("ativo", true)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (!cu) return { saldo: 0, origem: "trial", resetam_em: null, ledger: [] as any[] };
+  .inputValidator((d) => z.object({ companyId: z.string().uuid().optional() }).parse(d ?? {}))
+  .handler(async ({ context, data }) => {
+    const { resolveSelectedCompanyId } = await import("./selected-company.server");
+    const companyId = await resolveSelectedCompanyId(context.supabase, context.userId, data.companyId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [comp, led] = await Promise.all([
-      supabaseAdmin.from("company").select("creditos_saldo, creditos_origem, creditos_resetam_em").eq("id", cu.company_id).maybeSingle(),
-      supabaseAdmin.from("credit_ledger").select("delta, saldo_apos, motivo, ref, created_at").eq("company_id", cu.company_id).order("created_at", { ascending: false }).limit(20),
+      supabaseAdmin.from("company").select("creditos_saldo, creditos_origem, creditos_resetam_em").eq("id", companyId).maybeSingle(),
+      supabaseAdmin.from("credit_ledger").select("delta, saldo_apos, motivo, ref, created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(20),
     ]);
+    if (comp.error || led.error || !comp.data) throw new Error("Não foi possível consultar os créditos da empresa.");
     return {
       saldo: comp.data?.creditos_saldo ?? 0,
       origem: comp.data?.creditos_origem ?? "trial",

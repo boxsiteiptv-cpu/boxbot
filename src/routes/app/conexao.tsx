@@ -13,11 +13,12 @@ import { usePlanFeatures } from "@/hooks/use-plan-features";
 import { PlanUsageBadge } from "@/components/plan-usage-badge";
 
 export const Route = createFileRoute("/app/conexao")({
-  head: () => ({ meta: [{ title: `${brand.name} — Conexão` }] }),
+  head: () => ({ meta: [{ title: `${brand.name} — Conexão` }, { name: "description", content: "Confira a conexão WhatsApp da sua empresa." }, { property: "og:title", content: `${brand.name} — Conexão` }, { property: "og:description", content: "Confira a conexão WhatsApp da sua empresa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ConexaoPage,
 });
 
 function ConexaoPage() {
+  const companyId = Route.useRouteContext().company?.id;
   const connect = useServerFn(connectWhatsapp);
   const check = useServerFn(checkWhatsappStatus);
   const disconnect = useServerFn(disconnectWhatsapp);
@@ -32,7 +33,7 @@ function ConexaoPage() {
   useEffect(() => {
     void doCheck();
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, []);
+  }, [companyId]);
 
   function startPolling() {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -45,7 +46,7 @@ function ConexaoPage() {
 
   async function doCheck(silent = false) {
     try {
-      const r: any = await check();
+      const r: any = await check({ data: { companyId } });
       setStatus(r.status);
       setNumero(r.numero ?? null);
       if (r.qrBase64 && r.status !== "connected") {

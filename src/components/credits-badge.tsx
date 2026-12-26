@@ -4,16 +4,17 @@ import { Link } from "@tanstack/react-router";
 import { Sparkles, AlertTriangle } from "lucide-react";
 import { getMyCredits } from "@/lib/credits.functions";
 
-export function CreditsBadge() {
+export function CreditsBadge({ companyId }: { companyId: string }) {
   const fetcher = useServerFn(getMyCredits);
   const [data, setData] = useState<{ saldo: number; origem: string } | null>(null);
 
   useEffect(() => {
+    setData(null);
     let alive = true;
-    void fetcher().then((r) => alive && setData(r as any)).catch(() => {});
-    const t = setInterval(() => { void fetcher().then((r) => alive && setData(r as any)).catch(() => {}); }, 60_000);
+    void fetcher({ data: { companyId } }).then((r) => alive && setData(r as any)).catch(() => {});
+    const t = setInterval(() => { void fetcher({ data: { companyId } }).then((r) => alive && setData(r as any)).catch(() => {}); }, 60_000);
     return () => { alive = false; clearInterval(t); };
-  }, [fetcher]);
+  }, [fetcher, companyId]);
 
   if (!data) return null;
   const empty = data.saldo <= 0;
