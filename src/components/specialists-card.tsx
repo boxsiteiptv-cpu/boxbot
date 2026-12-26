@@ -10,7 +10,15 @@ import { Loader2, Plus, Save, Trash2, Network } from "lucide-react";
 
 type Spec = { id?: string; nome: string; quando_usar: string; prompt: string; ativo: boolean; ordem: number };
 
-export function SpecialistsCard({ companyId, userId }: { companyId: string; userId: string }) {
+export function SpecialistsCard({
+  companyId,
+  userId,
+  onToggle,
+}: {
+  companyId: string;
+  userId: string;
+  onToggle?: (ativo: boolean) => void;
+}) {
   const db = supabase as any;
   const [loading, setLoading] = useState(true);
   const [ativo, setAtivo] = useState(false);
@@ -37,6 +45,7 @@ export function SpecialistsCard({ companyId, userId }: { companyId: string; user
     setSaving(null);
     if (error) return toast.error(error.message);
     setAtivo(v);
+    onToggle?.(v);
     toast.success(v ? "Distribuidor ligado" : "Distribuidor desligado");
   }
 

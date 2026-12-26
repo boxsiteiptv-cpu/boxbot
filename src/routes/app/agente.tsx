@@ -349,7 +349,13 @@ function AgentePage() {
           }}
         />
       )}
-      {companyId && <SpecialistsCard companyId={companyId} userId={ctx.user.id} />}
+      {companyId && (
+        <SpecialistsCard
+          companyId={companyId}
+          userId={ctx.user.id}
+          onToggle={(v) => setCfg((c: any) => (c ? { ...c, distribuidor_ativo: v } : c))}
+        />
+      )}
       {companyId && <AgentMediaLibrary key={companyId} companyId={companyId} />}
 
       <div className="grid lg:grid-cols-[1fr_minmax(340px,400px)] gap-6">

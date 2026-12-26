@@ -42,22 +42,34 @@ export function CustomPromptCard({
     return () => { alive = false; };
   }, [companyId]);
 
-  async function save() {
-    if (usar && !texto.trim()) return toast.error("Cole seu prompt antes de ativar 'Usar meu prompt'.");
+  async function persist(nextUsar: boolean, fromToggle: boolean) {
+    if (nextUsar && !texto.trim()) {
+      toast.error("Cole seu prompt antes de ativar 'Usar meu prompt'.");
+      return;
+    }
     setSaving(true);
-    const fields: Fields = { prompt_personalizado: texto, usar_prompt_personalizado: usar };
+    const fields: Fields = { prompt_personalizado: texto, usar_prompt_personalizado: nextUsar };
     const { data: existing } = await supabase
       .from("agent_config").select("company_id").eq("company_id", companyId).maybeSingle();
     const { error } = existing
       ? await supabase.from("agent_config").update(fields).eq("company_id", companyId)
       : await supabase.from("agent_config").insert({ company_id: companyId, user_id: userId, ...fields });
-    if (error) { setSaving(false); return toast.error(error.message); }
-    // Confere se o texto foi salvo por inteiro.
+    if (error) { setSaving(false); toast.error(error.message); return; }
+    // Confere se o texto e o estado do interruptor foram salvos no banco.
     const { data: back } = await supabase
-      .from("agent_config").select("prompt_personalizado").eq("company_id", companyId).maybeSingle();
+      .from("agent_config").select("prompt_personalizado, usar_prompt_personalizado").eq("company_id", companyId).maybeSingle();
     setSaving(false);
-    if ((back?.prompt_personalizado ?? "") !== texto) return toast.error("O texto salvo não confere com o original. Tente de novo.");
-    toast.success(usar ? "Prompt salvo e ativo no agente" : "Prompt salvo (desligado)");
+    if ((back?.prompt_personalizado ?? "") !== texto || back?.usar_prompt_personalizado !== nextUsar) {
+      setUsar(back?.usar_prompt_personalizado ?? false);
+      toast.error("Não foi possível confirmar o salvamento do prompt. Tente de novo.");
+      return;
+    }
+    setUsar(nextUsar);
+    toast.success(
+      fromToggle
+        ? (nextUsar ? "Prompt próprio ativado" : "Prompt próprio desativado")
+        : (nextUsar ? "Prompt salvo e ativo no agente" : "Prompt salvo (desligado)"),
+    );
     onSaved?.(fields);
   }
 
@@ -69,7 +81,7 @@ export function CustomPromptCard({
           <FileText className="size-4 text-[var(--brand-text)]" /> Prompt personalizado
         </Label>
         <label className="flex items-center gap-2 text-sm">
-          <Switch checked={usar} onCheckedChange={setUsar} disabled={loading} />
+          <Switch checked={usar} onCheckedChange={(v) => { void persist(v, true); }} disabled={loading || saving} />
           Usar meu prompt
         </label>
       </div>
@@ -90,7 +102,7 @@ export function CustomPromptCard({
           {n.toLocaleString("pt-BR")} caracteres
           {n > CUSTOM_PROMPT_WARN_CHARS && " — texto muito longo: pode ficar lento ou exceder o limite da IA. Nada será cortado."}
         </span>
-        <Button onClick={save} disabled={saving || loading}>
+        <Button onClick={() => { void persist(usar, false); }} disabled={saving || loading}>
           {saving ? <Loader2 className="size-4 mr-1.5 animate-spin" /> : <Save className="size-4 mr-1.5" />}
           Salvar
         </Button>

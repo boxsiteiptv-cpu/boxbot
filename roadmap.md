@@ -70,3 +70,5 @@
 - [x] Responder com dados verificados da API salva mesmo sem campos ocultos, preservando o WhatsApp e sem revelar senhas ou chaves; resposta com data e erro HTTP 403 testados com dados fictícios.
 - [x] Enviar sempre o prefixo Bearer no cabeçalho Authorization, mesmo quando a empresa salva a chave sem ele; 146 testes passaram, sendo 2 novos.
 - [ ] Confirmar vencimento pela API real no WhatsApp após publicação — teste da conexão salva ainda retorna HTTP 403; depende do serviço externo aceitar a consulta.
+- [ ] Corrigir o interruptor "Usar meu prompt" para salvar ao desmarcar sem voltar ativo ao clicar em Salvar.
+- [ ] Esconder a marca Lovable no rodapé do site publicado.
