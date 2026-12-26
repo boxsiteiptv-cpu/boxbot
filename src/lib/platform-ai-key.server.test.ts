@@ -1,6 +1,6 @@
 // @ts-expect-error Bun is the project's test runner; its types are not installed.
 import { describe, expect, it } from "bun:test";
-import { resolveOpenAiKey } from "./platform-ai-key.server";
+import { resolveOpenAiKey, useOpenAiForCompany } from "./platform-ai-key.server";
 
 function adminFor(enabled: boolean, error: object | null = null) {
   const reads: string[] = [];
@@ -49,5 +49,51 @@ describe("autorização individual da chave do servidor", () => {
     const fake = adminFor(true, { message: "falha" });
     await expect(resolveOpenAiKey(fake.admin, "", "empresa-a")).rejects.toThrow("autorização");
     expect(fake.reads).toEqual(["company_platform_gpt_access"]);
+  });
+});
+describe("ativar o GPT do servidor na configuração da empresa", () => {
+  function configAdmin(hasConfig: boolean, takenUsers: string[] = []) {
+    const updates: Record<string, unknown>[] = [];
+    const inserts: Record<string, unknown>[] = [];
+    const admin = {
+      from(table: string) {
+        return {
+          select() {
+            const chain = {
+              eq() { return chain; },
+              order: async () => ({ data: [{ user_id: "membro" }], error: null }),
+              async maybeSingle() {
+                if (table === "agent_config") return { data: hasConfig ? { company_id: "empresa-a" } : null, error: null };
+                return { data: { created_by: "responsavel" }, error: null };
+              },
+            };
+            return chain;
+          },
+          update(fields: Record<string, unknown>) { updates.push(fields); return { eq: async () => ({ error: null }) }; },
+          async insert(row: Record<string, unknown>) {
+            if (takenUsers.includes(String(row["user_id"]))) return { error: { code: "23505" } };
+            inserts.push(row); return { error: null };
+          },
+        };
+      },
+    };
+    return { admin, updates, inserts };
+  }
+
+  it("atualiza a configuração existente sem trocar o dono pelo Master", async () => {
+    const fake = configAdmin(true);
+    await useOpenAiForCompany(fake.admin, "empresa-a");
+    expect(fake.inserts).toEqual([]);
+    expect(fake.updates).toEqual([{ ai_provider: "openai", ai_model: "gpt-4o-mini", openai_api_key: "" }]);
+  });
+  it("cria a configuração em nome de alguém da própria empresa", async () => {
+    const fake = configAdmin(false);
+    await useOpenAiForCompany(fake.admin, "empresa-a");
+    expect(fake.inserts[0]?.["user_id"]).toBe("responsavel");
+  });
+  it("usa outro membro quando o responsável já tem configuração em outra empresa", async () => {
+    const fake = configAdmin(false, ["responsavel"]);
+    await useOpenAiForCompany(fake.admin, "empresa-a");
+    expect(fake.inserts[0]?.["user_id"]).toBe("membro");
   });
 });

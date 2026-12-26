@@ -32,12 +32,10 @@ export const setCompanyPlatformGpt = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertMaster(context.supabase);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { platformOpenAiKeyStatus } = await import("./platform-ai-key.server");
+    const { platformOpenAiKeyStatus, useOpenAiForCompany } = await import("./platform-ai-key.server");
     if (data.enabled) {
       if (!(await platformOpenAiKeyStatus(supabaseAdmin)).configured) throw new Error("Cadastre sua chave em Master → Configurações primeiro.");
-      const { error } = await supabaseAdmin.from("agent_config").upsert({ company_id: data.companyId,
-        user_id: context.userId, ai_provider: "openai", ai_model: "gpt-4o-mini", openai_api_key: "" }, { onConflict: "company_id" });
-      if (error) throw new Error("Não foi possível salvar o GPT para esta empresa.");
+      await useOpenAiForCompany(supabaseAdmin, data.companyId);
     }
     const { error } = await supabaseAdmin.from("company_platform_gpt_access").upsert({ company_id: data.companyId,
       enabled: data.enabled, updated_by: context.userId, updated_at: new Date().toISOString() });
