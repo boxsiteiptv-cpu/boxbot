@@ -13,6 +13,7 @@ import { deleteCompany, listCompanies, suspendCompany, extendTrial, resetCompany
 import { supabase } from "@/integrations/supabase/client";
 import { adminGrantCredits } from "@/lib/credits.functions";
 import { isCompanyDeletionConfirmed } from "@/lib/company-delete";
+import { planValidUntil } from "@/lib/plan-validity";
 
 export const Route = createFileRoute("/master/empresas")({
   head: () => ({ meta: [{ title: `${brand.name} — Empresas` }] }),
@@ -30,6 +31,17 @@ function EmpresasPage() {
   const removeCompany = useServerFn(deleteCompany);
   const [detail, setDetail] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [activation, setActivation] = useState<any | null>(null);
+
+  async function openActivation(c: any) {
+    setActivation({ loading: true, nome: c.nome });
+    try {
+      setActivation({ ...(await details({ data: { companyId: c.id } })), nome: c.nome });
+    } catch (e: any) {
+      setActivation(null);
+      toast.error(e?.message || "Não foi possível abrir a empresa");
+    }
+  }
   const [rows, setRows] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(20);
@@ -200,6 +212,12 @@ function EmpresasPage() {
                 </div>
                 <div className="col-span-2">
                   <StatusBadge s={c.status_cobranca} />
+                  {c.status_cobranca !== "ativo" && (
+                    <button type="button" className="mt-1 block text-xs font-medium text-primary underline underline-offset-2"
+                      onClick={() => openActivation(c)}>
+                      Ativar plano
+                    </button>
+                  )}
                 </div>
                 <div className="col-span-2 text-xs text-muted-foreground">
                   {c.trial_ate ? new Date(c.trial_ate).toLocaleDateString("pt-BR") : "—"}
@@ -325,6 +343,22 @@ function EmpresasPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!activation} onOpenChange={(o) => !o && setActivation(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Ativar plano — {activation?.nome}</DialogTitle>
+            <DialogDescription>
+              Passa a empresa para ativa no plano escolhido e libera os créditos desse plano.
+            </DialogDescription>
+          </DialogHeader>
+          {activation?.company ? (
+            <ManualActivation quick detail={activation} onSaved={() => { setActivation(null); void reload(); }} />
+          ) : (
+            <div className="grid place-items-center py-8"><Loader2 className="animate-spin text-muted-foreground" /></div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog
         open={!!deleteTarget}
         onOpenChange={(open) => {
@@ -405,22 +439,30 @@ function StatusBadge({ s }: { s: string }) {
   return <Badge variant="destructive">Suspensa</Badge>;
 }
 
-function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => void }) {
+function ManualActivation({ detail, onSaved, quick = false }: { detail: any; onSaved: () => void; quick?: boolean }) {
   const save = useServerFn(setManualSubscription);
-  const [plans, setPlans] = useState<{ id: string; nome: string; creditos_mensais: number }[]>([]);
+  const [plans, setPlans] = useState<{ id: string; nome: string; creditos_mensais: number; intervalo: string }[]>([]);
   const sub = detail.subscription;
   const [planId, setPlanId] = useState<string>(sub?.plan_id ?? sub?.plan?.id ?? "");
-  const [status, setStatus] = useState<string>(detail.company.status_cobranca ?? "pendente");
+  const [status, setStatus] = useState<string>(quick ? "ativo" : detail.company.status_cobranca ?? "pendente");
   const initialEnd = sub?.current_period_end ?? (detail.company.status_cobranca === "trial" ? detail.company.trial_ate : null);
-  const [validade, setValidade] = useState<string>(initialEnd ? String(initialEnd).slice(0, 10) : "");
+  const [validade, setValidade] = useState<string>(!quick && initialEnd ? String(initialEnd).slice(0, 10) : "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    supabase.from("plan").select("id, nome, creditos_mensais").order("ordem").then(({ data }) => setPlans(data ?? []));
+    supabase.from("plan").select("id, nome, creditos_mensais, intervalo").order("ordem").then(({ data }) => setPlans(data ?? []));
   }, []);
+
+  // Na ativação rápida, a validade acompanha o período do plano escolhido (ainda editável).
+  useEffect(() => {
+    if (!quick) return;
+    const plan = plans.find((p) => p.id === planId);
+    if (plan) setValidade(planValidUntil(plan.intervalo));
+  }, [quick, planId, plans]);
 
   async function submit() {
     if (status === "ativo" && !planId) return toast.error("Escolha o plano antes de ativar.");
+    if (quick && !validade) return toast.error("Informe até quando o plano vale.");
     const selectedPlan = plans.find((p) => p.id === planId);
     const creditInfo = status === "ativo" && selectedPlan
       ? `\nNova confirmação: recarrega ${selectedPlan.creditos_mensais.toLocaleString("pt-BR")} créditos de IA.`
@@ -444,22 +486,22 @@ function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => voi
 
   const sel = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
   return (
-    <div className="rounded-lg border p-4 space-y-3">
-      <div>
+    <div className={quick ? "space-y-3" : "rounded-lg border p-4 space-y-3"}>
+      <div className={quick ? "hidden" : undefined}>
         <h3 className="font-semibold text-sm">Ativação manual (pagamento por link)</h3>
         <p className="text-xs text-muted-foreground mt-0.5">
           Use depois de conferir o recebimento. Ao salvar como Ativo (pago), os créditos do plano são recarregados. A mesma combinação de plano e validade não recarrega duas vezes; na renovação, informe a nova validade.
         </p>
       </div>
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className={quick ? "grid sm:grid-cols-2 gap-3" : "grid sm:grid-cols-3 gap-3"}>
         <label className="text-xs space-y-1">
           <span className="text-muted-foreground">Plano</span>
           <select className={sel} value={planId} onChange={(e) => setPlanId(e.target.value)}>
             <option value="">— sem plano —</option>
-            {plans.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {plans.map((p) => <option key={p.id} value={p.id}>{p.nome}{quick ? ` — ${p.creditos_mensais.toLocaleString("pt-BR")} créditos` : ""}</option>)}
           </select>
         </label>
-        <label className="text-xs space-y-1">
+        <label className={quick ? "hidden" : "text-xs space-y-1"}>
           <span className="text-muted-foreground">Status</span>
           <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="ativo">Ativo (pago)</option>
@@ -474,7 +516,7 @@ function ManualActivation({ detail, onSaved }: { detail: any; onSaved: () => voi
         </label>
       </div>
       <Button size="sm" onClick={submit} disabled={saving}>
-        {saving && <Loader2 className="size-3.5 mr-1.5 animate-spin" />}Salvar assinatura
+        {saving && <Loader2 className="size-3.5 mr-1.5 animate-spin" />}{quick ? "Ativar plano e liberar créditos" : "Salvar assinatura"}
       </Button>
     </div>
   );

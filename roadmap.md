@@ -85,3 +85,6 @@
 - [x] Corrigir WhatsApp e créditos ao entrar na empresa pelo Master; navegador confirmou WhatsApp conectado, 4.437 créditos e Atualizar na tela Conexão; 161 testes passaram.
 
 - [x] Excluir todos os logins da empresa (responsável e equipe) junto com a empresa, preservando contas Master e quem ainda acessa outra empresa; regra coberta por testes.
+
+- [x] Corrigir erro ao ativar a chave GPT do servidor para uma empresa (não troca mais o dono da configuração pelo Master); coberto por testes.
+- [x] Opção "Ativar plano" na lista de empresas do Master: passa a empresa em teste para ativa no plano escolhido e libera os créditos do plano.
