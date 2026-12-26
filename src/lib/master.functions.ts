@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { slugify } from "@/lib/tenant";
 import { allowsFinanceiro } from "@/lib/plan-features";
-import { companyOwnerAccountsToDelete, isCompanyDeletionConfirmed } from "@/lib/company-delete";
+import { companyAccountsToDelete, isCompanyDeletionConfirmed } from "@/lib/company-delete";
 import { manualCreditReference, shouldTopupManualSubscription } from "@/lib/plan-credits";
 
 async function assertSuper(supabase: any, userId: string) {
@@ -278,19 +278,24 @@ export const deleteCompany = createServerFn({ method: "POST" })
       for (const role of masterRoles ?? []) protectedUserIds.add(role.user_id);
     }
 
-    const accountsToDelete = companyOwnerAccountsToDelete({
+    // Vínculos dos mesmos logins em qualquer empresa: quem ainda acessa outra empresa não perde o login.
+    let allMemberships: any[] = memberships ?? [];
+    if (memberIds.length > 0) {
+      const { data: everyMembership, error: everyMembershipError } = await supabaseAdmin
+        .from("company_user")
+        .select("user_id, company_id, role")
+        .in("user_id", memberIds);
+      if (everyMembershipError) throw new Error("Não foi possível validar os acessos da empresa.");
+      allMemberships = everyMembership ?? [];
+    }
+
+    const accountsToDelete = companyAccountsToDelete({
       companyId: data.companyId,
-      memberships: memberships ?? [],
+      memberships: allMemberships,
       protectedUserIds: [...protectedUserIds],
       createdBy: company.created_by,
     });
-    const ownerIds = companyOwnerAccountsToDelete({
-      companyId: data.companyId,
-      memberships: memberships ?? [],
-      protectedUserIds: [],
-      createdBy: company.created_by,
-    });
-    const contasPreservadas = ownerIds.filter((userId) => !accountsToDelete.includes(userId)).length;
+    const contasPreservadas = memberIds.filter((userId) => !accountsToDelete.includes(userId)).length;
 
     const { removeWhatsappAttachments } = await import("./whatsapp-document.server");
     await removeWhatsappAttachments(supabaseAdmin, data.companyId);
@@ -318,7 +323,7 @@ export const deleteCompany = createServerFn({ method: "POST" })
       const { error: accountError } = await supabaseAdmin.auth.admin.deleteUser(userId);
       if (accountError) {
         console.error("[master.deleteCompany.auth]", accountError.message);
-        avisos.push("Um cadastro de acesso do responsável não pôde ser removido.");
+        avisos.push("Um cadastro de acesso da empresa não pôde ser removido.");
         continue;
       }
       contasExcluidas += 1;

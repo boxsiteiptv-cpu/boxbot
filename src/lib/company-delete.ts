@@ -32,3 +32,26 @@ export function companyOwnerAccountsToDelete(input: {
 
   return [...new Set(candidates.filter((userId) => !protectedUsers.has(userId)))];
 }
+
+// Regra do dono: todos os logins da empresa saem junto com ela.
+// Fica preservada a conta Master e o login da equipe que ainda acessa outra empresa
+// (esse perde só o vínculo com a empresa excluída).
+export function companyAccountsToDelete(input: {
+  companyId: string;
+  memberships: readonly CompanyAccountMembership[];
+  protectedUserIds: readonly string[];
+  createdBy?: string | null;
+}): string[] {
+  const protectedUsers = new Set(input.protectedUserIds);
+  const owners = companyOwnerAccountsToDelete(input);
+  const elsewhere = new Set(
+    input.memberships
+      .filter((membership) => membership.company_id !== input.companyId)
+      .map((membership) => membership.user_id),
+  );
+  const staff = input.memberships
+    .filter((membership) => membership.company_id === input.companyId)
+    .map((membership) => membership.user_id)
+    .filter((userId) => !protectedUsers.has(userId) && !elsewhere.has(userId));
+  return [...new Set([...owners, ...staff])];
+}

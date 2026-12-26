@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { describe, expect, test } from "bun:test";
-import { companyOwnerAccountsToDelete, isCompanyDeletionConfirmed } from "./company-delete";
+import { companyAccountsToDelete, companyOwnerAccountsToDelete, isCompanyDeletionConfirmed } from "./company-delete";
 
 describe("confirmação de exclusão de empresa", () => {
   test("exige o nome exato da empresa que será excluída", () => {
@@ -76,5 +76,40 @@ describe("exclusão do acesso do responsável", () => {
       protectedUserIds: [],
     });
     expect(accounts).toEqual(["responsavel"]);
+  });
+});
+
+describe("exclusão de todos os logins da empresa", () => {
+  test("exclui responsável, administrador e atendente da empresa excluída", () => {
+    expect(companyAccountsToDelete({
+      companyId: "empresa",
+      protectedUserIds: [],
+      memberships: [
+        { user_id: "responsavel", company_id: "empresa", role: "owner" },
+        { user_id: "administrador", company_id: "empresa", role: "admin" },
+        { user_id: "atendente", company_id: "empresa", role: "atendente" },
+      ],
+    })).toEqual(["responsavel", "administrador", "atendente"]);
+  });
+
+  test("preserva conta Master e equipe que ainda acessa outra empresa", () => {
+    expect(companyAccountsToDelete({
+      companyId: "empresa",
+      protectedUserIds: ["master"],
+      memberships: [
+        { user_id: "master", company_id: "empresa", role: "admin" },
+        { user_id: "compartilhado", company_id: "empresa", role: "atendente" },
+        { user_id: "compartilhado", company_id: "outra", role: "atendente" },
+        { user_id: "atendente", company_id: "empresa", role: "atendente" },
+      ],
+    })).toEqual(["atendente"]);
+  });
+
+  test("não exclui logins que pertencem somente a outra empresa", () => {
+    expect(companyAccountsToDelete({
+      companyId: "empresa",
+      protectedUserIds: [],
+      memberships: [{ user_id: "alheio", company_id: "outra", role: "owner" }],
+    })).toEqual([]);
   });
 });

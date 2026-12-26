@@ -128,7 +128,7 @@ function EmpresasPage() {
         toast.success(`${result.contasExcluidas} cadastro(s) de acesso também excluído(s).`);
       }
       if (result.contasPreservadas > 0) {
-        toast.message("O acesso do responsável foi preservado por ser uma conta Master.");
+        toast.message(`${result.contasPreservadas} acesso(s) preservado(s): conta Master ou login que ainda acessa outra empresa.`);
       }
       if (result.aviso) toast.warning(result.aviso, { duration: 10000 });
       try {
@@ -340,8 +340,8 @@ function EmpresasPage() {
               <AlertTriangle className="size-5" /> Excluir empresa definitivamente
             </DialogTitle>
             <DialogDescription>
-              Conversas, contatos, CRM, configurações, assinatura, dados financeiros e o acesso do responsável serão apagados.
-              Se esse login acessar outras empresas, o acesso também será removido delas, sem apagar seus dados. Contas Master são preservadas.
+              Conversas, contatos, CRM, configurações, assinatura, dados financeiros e todos os logins da empresa (responsável e equipe) serão apagados.
+              Se o login do responsável acessar outras empresas, o acesso também será removido delas, sem apagar seus dados. Contas Master e logins da equipe que ainda acessam outra empresa são preservados.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">

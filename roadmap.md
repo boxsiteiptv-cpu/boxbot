@@ -83,3 +83,5 @@
 - [ ] Validar ativação e resposta real por empresa com chave do servidor — depende de chave verdadeira cadastrada pelo Master e autorização da empresa.
 
 - [x] Corrigir WhatsApp e créditos ao entrar na empresa pelo Master; navegador confirmou WhatsApp conectado, 4.437 créditos e Atualizar na tela Conexão; 161 testes passaram.
+
+- [x] Excluir todos os logins da empresa (responsável e equipe) junto com a empresa, preservando contas Master e quem ainda acessa outra empresa; regra coberta por testes.
