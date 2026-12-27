@@ -19,8 +19,10 @@ async function resolveCompanyId(supabase: any, userId: string): Promise<string> 
 
 export const getPlanUsage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const companyId = await resolveCompanyId(context.supabase, context.userId);
+  .inputValidator(z.object({ companyId: z.string().uuid().optional() }))
+  .handler(async ({ context, data }) => {
+    const { resolveSelectedCompanyId } = await import("./selected-company.server");
+    const companyId = await resolveSelectedCompanyId(context.supabase, context.userId, data.companyId);
     const { getCompanyPlanUsage } = await import("./plan-limits.server");
     return getCompanyPlanUsage(companyId);
   });

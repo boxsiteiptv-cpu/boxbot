@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Corrigir limite fixo da tela Conexão para usar a empresa aberta pelo Master e liberar novos números no Anual (12) e Semestral (6); 13 testes passaram e botão/formulário conferidos na empresa Anual sem criar conexão real.
+
 - [x] Reforçar exclusão do login responsável quando o cadastro da empresa não tem vínculo de proprietário, preservando equipe e contas Master; empresa temporária excluída pela tela e banco confirmou ausência do login e dos vínculos; 164 testes passaram.
 
 - [x] Adicionar exclusão confirmada de todas as conversas da empresa aberta, preservando CRM, WhatsApp e mensagens novas; 7 testes passaram e confirmação/cancelamento conferidos na tela, sem apagar dados reais.

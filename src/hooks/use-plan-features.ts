@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useRouteContext } from "@tanstack/react-router";
 import { getPlanUsage } from "@/lib/plan.functions";
+import { planUsageLimits } from "@/lib/plan-usage";
 import { featuresFor, normalizePlanSlug, type PlanFeatures, type PlanSlug } from "@/lib/plan-features";
 
 export type PlanUsageState = {
@@ -14,13 +16,15 @@ export type PlanUsageState = {
 };
 
 export function usePlanFeatures(): PlanUsageState {
+  const companyId = useRouteContext({ from: "/app" }).company?.id;
   const fetcher = useServerFn(getPlanUsage);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<{ plan: any; usage: any } | null>(null);
 
   async function load() {
+    setLoading(true);
     try {
-      const r = await fetcher();
+      const r = await fetcher({ data: { companyId } });
       setState(r);
     } catch {
       setState(null);
@@ -29,7 +33,7 @@ export function usePlanFeatures(): PlanUsageState {
     }
   }
 
-  useEffect(() => { void load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { void load(); /* eslint-disable-next-line */ }, [companyId]);
 
   const slug = normalizePlanSlug(state?.plan?.slug);
   return {
@@ -37,7 +41,7 @@ export function usePlanFeatures(): PlanUsageState {
     slug,
     planName: state?.plan?.nome || "Mensal",
     features: featuresFor(slug),
-    limites: { ...(state?.plan?.limites || { usuarios: 1, contatos: 1000, mensagens: 1500 }), instancias: 1 },
+    limites: planUsageLimits(state?.plan?.limites),
     usage: state?.usage || { instancias: 0, usuarios: 0, contatos: 0, mensagens: 0 },
     refresh: load,
   };
