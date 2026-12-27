@@ -107,6 +107,22 @@ function PrivacidadePage() {
               comunicadas no Serviço.
             </p>
           </section>
+          <section>
+            <h2 className="text-xl font-semibold text-slate-900">10. Medição e publicidade do Google</h2>
+            <p className="mt-2">
+              Utilizamos o Google Tag Manager para gerenciar tags e o Google Ads para medir nossa publicidade.
+              Conforme as tags configuradas, dados de navegação, páginas visitadas, dispositivo e cookies
+              podem ser enviados ao Google para medição e otimização de publicidade. Não enviamos
+              intencionalmente chaves de API, senhas ou o conteúdo das conversas por essas tags.
+            </p>
+            <p className="mt-2">
+              Não exibimos um novo aviso de cookies para essas tags. Nas regiões que exigem consentimento,
+              ou quando não conseguimos confirmar a região, o carregamento dessas tags é bloqueado.
+              Você também pode controlar cookies e rastreamento nas configurações do navegador.
+              O sinal de controle global de privacidade do navegador é respeitado.
+              Consulte também <a className="underline" href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">a documentação de privacidade do Google</a>.
+            </p>
+          </section>
         </div>
       </div>
     </main>

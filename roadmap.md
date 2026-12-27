@@ -1,5 +1,7 @@
 # Tarefas
 
+- [x] Corrigir instalação global de GTM-WZZDNQDB sem aviso de consentimento (nova escolha de Edson); cadastro e privacidade conferidos no navegador com Brasil e Alemanha simulados, sem envio ao Google, sem duplicidade e com bloqueio regional.
+
 - [ ] Validar entrega dos alertas de WhatsApp ao Master e ao responsável após verificação do domínio notify.boxbotplataforma.com.br e publicação; envio preparado nos eventos de cadastro e conexão, sem disparar em atualizações repetidas.
 
 - [x] Corrigir limite fixo da tela Conexão para usar a empresa aberta pelo Master e liberar novos números no Anual (12) e Semestral (6); 13 testes passaram e botão/formulário conferidos na empresa Anual sem criar conexão real.

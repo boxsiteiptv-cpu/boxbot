@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supportWhatsappUrl, supportWhatsappDisplay } from "@/config/brand";
+import { GOOGLE_CONSENT_DEFAULTS } from "@/lib/google-consent-defaults";
+import { GoogleTracking } from "@/components/google-tracking";
 
 function NotFoundComponent() {
   return (
@@ -117,19 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       {
-        src: "https://www.googletagmanager.com/gtag/js?id=AW-18590209343",
-        async: true,
-      },
-      {
-        children: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'AW-18590209343');
-gtag('config', 'GTM-WZZDNQDB');`,
-      },
-      {
-        src: "https://www.googletagmanager.com/gtag/js?id=GTM-WZZDNQDB",
-        async: true,
+        children: GOOGLE_CONSENT_DEFAULTS,
       },
     ],
   }),
@@ -151,6 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         {children}
+        <GoogleTracking />
         <Scripts />
       </body>
     </html>
