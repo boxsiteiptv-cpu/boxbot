@@ -114,6 +114,7 @@ export const Route = createFileRoute("/api/public/whatsapp-webhook")({
               texto: text,
               ...(attachment ? { anexo: attachment } : {}),
               whatsapp_message_id: whatsappMessageId,
+              instance_name: instanceName,
               created_at: insertedAt,
             })
             .select("id, created_at")

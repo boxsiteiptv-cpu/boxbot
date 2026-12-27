@@ -46,8 +46,9 @@ async function handle(request: Request) {
       const numero = String(body.numero || "").replace(/\D/g, "");
       const texto = String(body.texto || "");
       if (!numero || !texto) return new Response(JSON.stringify({ error: "numero e texto obrigatórios" }), { status: 400 });
-      const { data: inst } = await (supabaseAdmin as any).from("whatsapp_instances")
-        .select("instance_name, status").eq("company_id", companyId).maybeSingle();
+      const { data: instRows } = await (supabaseAdmin as any).from("whatsapp_instances")
+        .select("instance_name, status").eq("company_id", companyId).order("created_at", { ascending: true });
+      const inst = (instRows ?? []).find((r: any) => r.status === "open") ?? instRows?.[0] ?? null;
       if (!inst || inst.status !== "open") return new Response(JSON.stringify({ error: "WhatsApp não conectado" }), { status: 400 });
       if (!userId) return new Response(JSON.stringify({ error: "Token sem owner; recrie o token." }), { status: 400 });
       try {

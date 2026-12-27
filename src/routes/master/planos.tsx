@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { brand } from "@/config/brand";
 import { planIntervalLabel } from "@/lib/plan-interval";
 import { defaultCreditsForInterval } from "@/lib/plan-credits";
+import { normalizeInstanceLimit } from "@/lib/whatsapp-instances";
 import { toast } from "sonner";
 import { Plus, Edit3, Star, Loader2, Trash2, Package } from "lucide-react";
 
@@ -101,7 +102,7 @@ function PlanosPage() {
       intervalo: editing.intervalo ?? "month",
       trial_days: Number(editing.trial_days ?? 0),
       limite_mensagens: Number(editing.limite_mensagens ?? 0),
-      limite_instancias: 1,
+      limite_instancias: normalizeInstanceLimit(editing.limite_instancias),
       limite_usuarios: Number(editing.limite_usuarios ?? 0),
       limite_contatos: Number(editing.limite_contatos ?? 0),
       creditos_mensais: Number(editing.creditos_mensais ?? defaultCreditsForInterval(editing.intervalo ?? "month")),
@@ -178,7 +179,7 @@ function PlanosPage() {
               {p.descricao && <p className="text-xs text-muted-foreground line-clamp-2">{p.descricao}</p>}
               <div className="grid grid-cols-2 gap-2 text-[11px] mt-1">
                 <Limit label="Msgs" v={p.limite_mensagens} />
-                <Limit label="WhatsApp" v={1} />
+                <Limit label="WhatsApp" v={p.limite_instancias} />
                 <Limit label="Usuários" v={p.limite_usuarios} />
                 <Limit label="Contatos" v={p.limite_contatos} />
                 <Limit label="Créditos IA" v={p.creditos_mensais} />
@@ -234,7 +235,14 @@ function PlanosPage() {
               <Field label="Dias de trial"><Input type="number" value={editing.trial_days ?? 0} onChange={(e) => setEditing({ ...editing, trial_days: Number(e.target.value) })} /></Field>
               <Field label="Ordem"><Input type="number" value={editing.ordem ?? 0} onChange={(e) => setEditing({ ...editing, ordem: Number(e.target.value) })} /></Field>
               <Field label="Limite msgs/mês"><Input type="number" value={editing.limite_mensagens ?? 0} onChange={(e) => setEditing({ ...editing, limite_mensagens: Number(e.target.value) })} /></Field>
-              <Field label="Limite instâncias"><Input type="number" value={1} disabled /></Field>
+              <Field label="Números de WhatsApp">
+                <Input
+                  type="number"
+                  min={1}
+                  value={editing.limite_instancias ?? 1}
+                  onChange={(e) => setEditing({ ...editing, limite_instancias: Math.max(1, Number(e.target.value) || 1) })}
+                />
+              </Field>
               <Field label="Limite usuários"><Input type="number" value={editing.limite_usuarios ?? 0} onChange={(e) => setEditing({ ...editing, limite_usuarios: Number(e.target.value) })} /></Field>
               <Field label="Limite contatos"><Input type="number" value={editing.limite_contatos ?? 0} onChange={(e) => setEditing({ ...editing, limite_contatos: Number(e.target.value) })} /></Field>
               <Field label="Créditos IA por pagamento"><Input type="number" min={0} value={editing.creditos_mensais ?? defaultCreditsForInterval(editing.intervalo ?? "month")} onChange={(e) => setEditing({ ...editing, creditos_mensais: Number(e.target.value) })} /></Field>

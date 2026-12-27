@@ -247,9 +247,9 @@ export const deleteCompany = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuper(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: company, error: companyError }, { data: instance }] = await Promise.all([
+    const [{ data: company, error: companyError }, { data: instances }] = await Promise.all([
       supabaseAdmin.from("company").select("id,nome,created_by").eq("id", data.companyId).maybeSingle(),
-      supabaseAdmin.from("whatsapp_instances").select("instance_name").eq("company_id", data.companyId).maybeSingle(),
+      supabaseAdmin.from("whatsapp_instances").select("instance_name").eq("company_id", data.companyId),
     ]);
     if (companyError) throw new Error("Não foi possível validar a empresa.");
     if (!company) throw new Error("Empresa não encontrada.");
@@ -308,13 +308,16 @@ export const deleteCompany = createServerFn({ method: "POST" })
     if (error) throw new Error("Não foi possível excluir a empresa. Nenhum acesso foi removido.");
 
     const avisos: string[] = [];
-    if (instance?.instance_name) {
-      try {
-        const { evoDelete } = await import("./evolution.server");
-        await evoDelete(instance.instance_name);
-      } catch (e: any) {
-        console.error("[master.deleteCompany.evolution]", e?.message);
-        avisos.push("A empresa foi excluída, mas a instância externa do WhatsApp precisa ser removida manualmente.");
+    const instanceList = (instances ?? []).filter((i: any) => Boolean(i?.instance_name));
+    if (instanceList.length > 0) {
+      const { evoDelete } = await import("./evolution.server");
+      for (const inst of instanceList) {
+        try {
+          await evoDelete(inst.instance_name);
+        } catch (e: any) {
+          console.error("[master.deleteCompany.evolution]", e?.message);
+          avisos.push("A empresa foi excluída, mas uma ou mais instâncias externas do WhatsApp precisam ser removidas manualmente.");
+        }
       }
     }
 

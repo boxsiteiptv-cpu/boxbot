@@ -56,8 +56,8 @@ function Dashboard() {
   async function load(cid: string, r: { start: Date; end: Date; days: number }) {
     const startISO = r.start.toISOString();
     const endISO = r.end.toISOString();
-    const [{ data: inst }, { data: cards }, { data: stages }, { data: msgs }, { data: last }, { data: cardsNew }] = await Promise.all([
-      supabase.from("whatsapp_instances").select("status").eq("company_id", cid).maybeSingle(),
+    const [{ data: insts }, { data: cards }, { data: stages }, { data: msgs }, { data: last }, { data: cardsNew }] = await Promise.all([
+      supabase.from("whatsapp_instances").select("status").eq("company_id", cid),
       supabase.from("crm_cards").select("status,stage_id,valor,ultima_em,nome,numero").eq("company_id", cid),
       supabase.from("crm_stage").select("id,tipo").eq("company_id", cid),
       supabase.from("mensagens").select("direcao,autor,created_at,numero,contato_nome").eq("company_id", cid).gte("created_at", startISO).lte("created_at", endISO),
@@ -65,7 +65,8 @@ function Dashboard() {
       supabase.from("crm_cards").select("id").eq("company_id", cid).gte("ultima_em", startISO),
     ]);
 
-    setStatus(((inst?.status as any) || "disconnected"));
+    const list = insts ?? [];
+    setStatus(list.some((i: any) => i.status === "connected" || i.status === "open") ? "connected" : list.some((i: any) => i.status === "connecting") ? "connecting" : "disconnected");
 
     const stageMap = new Map((stages ?? []).map((s: any) => [s.id, s.tipo as string]));
     const s: Stats = { conversas: 0, negociando: 0, ganho: 0, perda: 0, respondidasIa: 0, recebidas: 0, receita: 0 };

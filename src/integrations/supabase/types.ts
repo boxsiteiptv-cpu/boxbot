@@ -1587,6 +1587,7 @@ export type Database = {
           created_at: string
           direcao: string
           id: string
+          instance_name: string | null
           numero: string
           texto: string
           user_id: string
@@ -1601,6 +1602,7 @@ export type Database = {
           created_at?: string
           direcao: string
           id?: string
+          instance_name?: string | null
           numero: string
           texto: string
           user_id: string
@@ -1614,6 +1616,7 @@ export type Database = {
           created_at?: string
           direcao?: string
           id?: string
+          instance_name?: string | null
           numero?: string
           texto?: string
           user_id?: string
@@ -2059,7 +2062,10 @@ export type Database = {
       whatsapp_instances: {
         Row: {
           company_id: string
+          created_at: string
+          id: string
           instance_name: string
+          label: string | null
           numero: string | null
           status: string
           updated_at: string
@@ -2070,7 +2076,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company_id: string
+          created_at?: string
+          id?: string
           instance_name: string
+          label?: string | null
           numero?: string | null
           status?: string
           updated_at?: string
@@ -2080,7 +2089,10 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          created_at?: string
+          id?: string
           instance_name?: string
+          label?: string | null
           numero?: string | null
           status?: string
           updated_at?: string

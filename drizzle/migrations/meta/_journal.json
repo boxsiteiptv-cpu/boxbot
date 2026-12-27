@@ -183,6 +183,13 @@
       "when": 1798323870862,
       "tag": "0025_company_platform_gpt_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798331898000,
+      "tag": "0026_multi_whatsapp_instances",
+      "breakpoints": true
     }
   ]
 }

@@ -29,11 +29,12 @@ export const Route = createFileRoute("/api/public/hooks/process-campaigns")({
           const processed: any[] = [];
           for (const c of (due ?? []) as any[]) {
             // Carrega instância WhatsApp da empresa
-            const { data: inst } = await supabaseAdmin
+            const { data: instRows } = await supabaseAdmin
               .from("whatsapp_instances")
               .select("instance_name, status")
               .eq("company_id", c.company_id)
-              .maybeSingle();
+              .order("created_at", { ascending: true });
+            const inst = (instRows ?? []).find((r: any) => r.status === "open") ?? instRows?.[0] ?? null;
             if (!inst || inst.status !== "open") {
               processed.push({ id: c.id, skipped: "sem_whatsapp" });
               continue;

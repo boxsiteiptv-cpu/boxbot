@@ -73,7 +73,7 @@
 - [x] Enviar sempre o prefixo Bearer no cabeçalho Authorization, mesmo quando a empresa salva a chave sem ele; 146 testes passaram, sendo 2 novos.
 - [ ] Confirmar vencimento pela API real no WhatsApp após publicação — teste da conexão salva ainda retorna HTTP 403; depende do serviço externo aceitar a consulta.
 - [x] Corrigir o interruptor "Usar meu prompt" para salvar ao desmarcar sem voltar ativo ao clicar em Salvar (salva imediatamente ao alternar, confere no banco e mantém a tela sincronizada com o botão Salvar do topo).
-- [ ] Esconder a marca Lovable no rodapé do site publicado.
+- [x] Esconder a marca Lovable no rodapé do site publicado.
 
 - [x] Chave do GPT cadastrada só pelo Master (a chave do Edson), usada pelas empresas sem que vejam; empresa pode continuar com a própria chave. Tela do Master e da empresa conferidas com chave fictícia (já removida); 150 testes passaram.
 - [ ] Conferir resposta real do GPT com a chave do Master — depende de o Edson salvar a chave verdadeira em Master → Configurações.
@@ -88,3 +88,6 @@
 
 - [x] Corrigir erro ao ativar a chave GPT do servidor para uma empresa (não troca mais o dono da configuração pelo Master); coberto por testes.
 - [x] Opção "Ativar plano" na lista de empresas do Master: passa a empresa em teste para ativa no plano escolhido e libera os créditos do plano.
+
+- [x] Liberar edição do limite de números de WhatsApp nos planos (Mensal = 1, Semestral = 6, Anual = 12) e suportar múltiplas conexões WhatsApp por empresa.
+- [ ] Publicar o site após concluir e testar os múltiplos números de WhatsApp.

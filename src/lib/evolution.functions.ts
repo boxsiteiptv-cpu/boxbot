@@ -3,10 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequest } from "@tanstack/react-start/server";
 import { calculatePauseUntil } from "./ia-pause";
 import { z } from "zod";
-
-function deriveInstanceName(companyId: string) {
-  return `atendezap_${companyId.replace(/-/g, "").slice(0, 16)}`;
-}
+import { aggregateWhatsappStatus, deriveWhatsappInstanceName, pickPreferredInstance } from "./whatsapp-instances";
 
 function buildWebhookUrl(token?: string | null) {
   try {
@@ -57,9 +54,18 @@ async function resolveTestCompanyId(supabase: any, userId: string, requestedComp
 
 export const connectWhatsapp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d) =>
+    z.object({
+      companyId: z.string().uuid().optional(),
+      instanceName: z.string().min(1).max(120).optional(),
+      label: z.string().max(60).optional(),
+      createNew: z.boolean().optional(),
+    }).parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await resolveCompanyId(supabase, userId);
+    const { resolveSelectedCompanyId } = await import("./selected-company.server");
+    const companyId = await resolveSelectedCompanyId(supabase, userId, data.companyId);
     const {
       evoCreateInstance,
       evoGetQr,
@@ -67,39 +73,80 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
       evoState,
     } = await import("./evolution.server");
 
-    const { data: existing } = await (supabase as any)
+    const { data: rows, error: listError } = await (supabase as any)
       .from("whatsapp_instances")
-      .select("instance_name,status,numero,webhook_token")
+      .select("id,instance_name,label,status,numero,webhook_token")
       .eq("company_id", companyId)
-      .maybeSingle();
-    const instanceName = existing?.instance_name || deriveInstanceName(companyId);
-    const webhookToken = existing?.webhook_token || crypto.randomUUID();
+      .order("created_at", { ascending: true });
+    if (listError) throw new Error("Não foi possível consultar os números de WhatsApp da empresa.");
+    const existingRows = (rows ?? []) as Array<{
+      id: string;
+      instance_name: string;
+      label: string | null;
+      status: string;
+      numero: string | null;
+      webhook_token: string;
+    }>;
+
+    let target = data.instanceName
+      ? existingRows.find((r) => r.instance_name === data.instanceName) ?? null
+      : !data.createNew && existingRows.length > 0
+        ? existingRows.find((r) => r.status !== "connected") ?? existingRows[0] ?? null
+        : null;
+
+    if (data.instanceName && !target) {
+      throw new Error("Número de WhatsApp não encontrado nesta empresa.");
+    }
+
+    const isNew = !target;
+    if (isNew) {
+      const { assertWithinLimit } = await import("./plan-limits.server");
+      await assertWithinLimit(companyId, "instancias");
+    }
+
+    const instanceName = target?.instance_name || deriveWhatsappInstanceName(companyId, existingRows.map((r) => r.instance_name));
+    const webhookToken = target?.webhook_token || crypto.randomUUID();
+    const cleanLabel = (data.label ?? "").trim() || target?.label || `WhatsApp ${existingRows.length + (isNew ? 1 : 0)}`;
     const webhookUrl = buildWebhookUrl(webhookToken);
-    if (existing?.instance_name) {
+    if (target?.instance_name) {
       try {
-        const s = await evoState(existing.instance_name);
+        const s = await evoState(target.instance_name);
         const existingState = s?.instance?.state || (s as any)?.state;
         if (existingState === "open") {
           if (webhookUrl) {
-            try { await evoSetWebhook(existing.instance_name, webhookUrl); } catch (e) { console.warn("[evolution.setWebhook]", e); }
+            try { await evoSetWebhook(target.instance_name, webhookUrl); } catch (e) { console.warn("[evolution.setWebhook]", e); }
           }
-          if (existing.status !== "connected") {
+          if (target.status !== "connected") {
             await supabase
               .from("whatsapp_instances")
               .update({ status: "connected", webhook_token: webhookToken, webhook_configured_at: new Date().toISOString() } as any)
-              .eq("company_id", companyId);
+              .eq("company_id", companyId)
+              .eq("instance_name", target.instance_name);
           }
-          return { instanceName: existing.instance_name, qrBase64: null, code: null, state: "open", webhookUrl };
+          return { instanceName: target.instance_name, label: cleanLabel, qrBase64: null, code: null, state: "open", webhookUrl };
         }
       } catch {}
     }
 
-    await supabase
-      .from("whatsapp_instances")
-      .upsert(
-        { company_id: companyId, user_id: userId, instance_name: instanceName, status: "connecting", webhook_token: webhookToken } as any,
-        { onConflict: "company_id" },
-      );
+    if (isNew) {
+      const { error: insErr } = await supabase
+        .from("whatsapp_instances")
+        .insert({
+          company_id: companyId,
+          user_id: userId,
+          instance_name: instanceName,
+          label: cleanLabel,
+          status: "connecting",
+          webhook_token: webhookToken,
+        } as any);
+      if (insErr) throw new Error("Não foi possível criar a nova conexão de WhatsApp.");
+    } else {
+      await supabase
+        .from("whatsapp_instances")
+        .update({ status: "connecting", label: cleanLabel, webhook_token: webhookToken } as any)
+        .eq("company_id", companyId)
+        .eq("instance_name", instanceName);
+    }
 
     try {
       await evoCreateInstance(instanceName, webhookUrl);
@@ -136,94 +183,155 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
       state = s?.instance?.state || (s as any)?.state;
     } catch {}
 
-    return { instanceName, qrBase64, code, state, webhookUrl };
+    return { instanceName, label: cleanLabel, qrBase64, code, state, webhookUrl };
   });
 
 export const checkWhatsappStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ companyId: z.string().uuid().optional() }).parse(d ?? {}))
+  .inputValidator((d) => z.object({ companyId: z.string().uuid().optional(), instanceName: z.string().min(1).max(120).optional() }).parse(d ?? {}))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const { resolveSelectedCompanyId } = await import("./selected-company.server");
     const companyId = await resolveSelectedCompanyId(supabase, userId, data.companyId);
     const { evoState, evoFetchNumberFromInstance, evoSetWebhook } = await import("./evolution.server");
 
-    const { data: row, error: readError } = await (supabase as any)
+    const { data: rows, error: readError } = await (supabase as any)
       .from("whatsapp_instances")
-      .select("instance_name,status,numero,webhook_token,webhook_configured_at")
+      .select("id,instance_name,label,status,numero,webhook_token,webhook_configured_at")
       .eq("company_id", companyId)
-      .maybeSingle();
+      .order("created_at", { ascending: true });
     if (readError) throw new Error("Não foi possível consultar o WhatsApp da empresa.");
-    if (!row) return { status: "disconnected", state: null, numero: null, qrBase64: null, code: null };
-
-    let state: string | null = null;
-    let stateError = false;
-    try {
-      const s = await evoState(row.instance_name);
-      state = s?.instance?.state || (s as any)?.state || null;
-    } catch (e) {
-      stateError = true;
-      console.warn("[evolution.state]", e);
+    const list = (rows ?? []) as Array<{
+      id: string;
+      instance_name: string;
+      label: string | null;
+      status: string;
+      numero: string | null;
+      webhook_token: string | null;
+      webhook_configured_at: string | null;
+    }>;
+    if (!list.length) {
+      return { status: "disconnected", state: null, numero: null, qrBase64: null, code: null, instances: [] };
     }
 
-    // IMPORTANTE: NUNCA chamar evoGetQr aqui. Chamar /instance/connect em sessão
-    // ativa DERRUBA a sessão do WhatsApp pra gerar um QR novo. QR só é buscado
-    // explicitamente em connectWhatsapp (botão "Conectar"). Em erro transitório,
-    // preservar o último status conhecido pra não causar "flicker" de desconexão.
-    if (stateError) {
-      return {
-        status: row.status || "disconnected",
-        state: null,
-        numero: row.numero ?? null,
-        qrBase64: null,
-        code: null,
-      };
-    }
-
-    const newStatus =
-      state === "open" ? "connected" : state === "connecting" ? "connecting" : "disconnected";
-
-    let numero: string | null = row.numero ?? null;
-    if (newStatus === "connected" && !numero) {
-      try { numero = await evoFetchNumberFromInstance(row.instance_name); } catch {}
-    }
-    if (newStatus === "connected" && row.webhook_token && !row.webhook_configured_at) {
-      const webhookUrl = buildWebhookUrl(row.webhook_token);
-      if (webhookUrl) {
+    const checked = await Promise.all(
+      list.map(async (row, idx) => {
+        if (data.instanceName && row.instance_name !== data.instanceName) {
+          return {
+            id: row.id,
+            instance_name: row.instance_name,
+            label: row.label || `WhatsApp ${idx + 1}`,
+            status: row.status || "disconnected",
+            numero: row.numero ?? null,
+          };
+        }
+        let state: string | null = null;
+        let stateError = false;
         try {
-          await evoSetWebhook(row.instance_name, webhookUrl);
-          await supabase.from("whatsapp_instances").update({ webhook_configured_at: new Date().toISOString() } as any).eq("company_id", companyId);
-        } catch (e) { console.warn("[evolution.setWebhook]", e); }
-      }
-    }
+          const s = await evoState(row.instance_name);
+          state = s?.instance?.state || (s as any)?.state || null;
+        } catch (e) {
+          stateError = true;
+          console.warn("[evolution.state]", e);
+        }
+        // IMPORTANTE: NUNCA chamar evoGetQr aqui. Chamar /instance/connect em sessão
+        // ativa DERRUBA a sessão do WhatsApp pra gerar um QR novo. Em erro transitório,
+        // preservar o último status conhecido pra não causar "flicker" de desconexão.
+        if (stateError) {
+          return {
+            id: row.id,
+            instance_name: row.instance_name,
+            label: row.label || `WhatsApp ${idx + 1}`,
+            status: row.status || "disconnected",
+            numero: row.numero ?? null,
+          };
+        }
+        const newStatus =
+          state === "open" ? "connected" : state === "connecting" ? "connecting" : "disconnected";
+        let numero: string | null = row.numero ?? null;
+        if (newStatus === "connected" && !numero) {
+          try { numero = await evoFetchNumberFromInstance(row.instance_name); } catch {}
+        }
+        if (newStatus === "connected" && row.webhook_token && !row.webhook_configured_at) {
+          const webhookUrl = buildWebhookUrl(row.webhook_token);
+          if (webhookUrl) {
+            try {
+              await evoSetWebhook(row.instance_name, webhookUrl);
+              await supabase
+                .from("whatsapp_instances")
+                .update({ webhook_configured_at: new Date().toISOString() } as any)
+                .eq("company_id", companyId)
+                .eq("instance_name", row.instance_name);
+            } catch (e) { console.warn("[evolution.setWebhook]", e); }
+          }
+        }
+        if (newStatus !== row.status || (numero && numero !== row.numero)) {
+          await supabase
+            .from("whatsapp_instances")
+            .update({ status: newStatus, ...(numero ? { numero } : {}) })
+            .eq("company_id", companyId)
+            .eq("instance_name", row.instance_name);
+        }
+        return {
+          id: row.id,
+          instance_name: row.instance_name,
+          label: row.label || `WhatsApp ${idx + 1}`,
+          status: newStatus,
+          numero,
+        };
+      }),
+    );
 
-    if (newStatus !== row.status || (numero && numero !== row.numero)) {
-      await supabase
-        .from("whatsapp_instances")
-        .update({ status: newStatus, ...(numero ? { numero } : {}) })
-        .eq("company_id", companyId);
-    }
-
-    return { status: newStatus, state, numero, qrBase64: null, code: null };
+    const primary = pickPreferredInstance(checked, data.instanceName);
+    const aggregate = aggregateWhatsappStatus(checked);
+    return {
+      status: aggregate,
+      state: aggregate === "connected" ? "open" : aggregate === "connecting" ? "connecting" : "close",
+      numero: primary?.numero ?? null,
+      qrBase64: null,
+      code: null,
+      instances: checked,
+    };
   });
 
 export const disconnectWhatsapp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d) =>
+    z.object({
+      companyId: z.string().uuid().optional(),
+      instanceName: z.string().min(1).max(120).optional(),
+      remove: z.boolean().optional(),
+    }).parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await resolveCompanyId(supabase, userId);
-    const { evoLogout } = await import("./evolution.server");
-    const { data: row } = await supabase
+    const { resolveSelectedCompanyId } = await import("./selected-company.server");
+    const companyId = await resolveSelectedCompanyId(supabase, userId, data.companyId);
+    const { evoLogout, evoDelete } = await import("./evolution.server");
+    const query = supabase
       .from("whatsapp_instances")
       .select("instance_name")
-      .eq("company_id", companyId)
-      .maybeSingle();
+      .eq("company_id", companyId);
+    const { data: rows } = data.instanceName
+      ? await query.eq("instance_name", data.instanceName)
+      : await query.order("created_at", { ascending: true }).limit(1);
+    const row = rows?.[0];
     if (row) {
       try { await evoLogout(row.instance_name); } catch (e) { console.warn("[evolution.logout]", e); }
-      await supabase
-        .from("whatsapp_instances")
-        .update({ status: "disconnected" })
-        .eq("company_id", companyId);
+      if (data.remove) {
+        try { await evoDelete(row.instance_name); } catch (e) { console.warn("[evolution.delete]", e); }
+        await supabase
+          .from("whatsapp_instances")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("instance_name", row.instance_name);
+      } else {
+        await supabase
+          .from("whatsapp_instances")
+          .update({ status: "disconnected" })
+          .eq("company_id", companyId)
+          .eq("instance_name", row.instance_name);
+      }
     }
     return { ok: true };
   });
@@ -234,17 +342,22 @@ export const sendWhatsappText = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const companyId = await resolveCompanyId(supabase, userId);
-    const { data: inst } = await supabase
-      .from("whatsapp_instances").select("instance_name,status").eq("company_id", companyId).maybeSingle();
-    if (!inst?.instance_name) throw new Error("WhatsApp não conectado");
-    const { data: recentInbound } = await supabase
+    const { data: instRows } = await supabase
+      .from("whatsapp_instances")
+      .select("instance_name,status")
+      .eq("company_id", companyId)
+      .order("created_at", { ascending: true });
+    const { data: recentInbound } = await (supabase as any)
       .from("mensagens")
-      .select("id")
+      .select("id, instance_name")
       .eq("company_id", companyId)
       .eq("numero", data.numero)
       .eq("direcao", "entrada")
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
+      .order("created_at", { ascending: false })
       .limit(1);
+    const inst = pickPreferredInstance((instRows ?? []) as Array<{ instance_name: string; status: string }>, recentInbound?.[0]?.instance_name);
+    if (!inst?.instance_name) throw new Error("WhatsApp não conectado");
     if (!recentInbound?.length) {
       throw new Error("Por segurança, só é possível responder contatos que mandaram mensagem nas últimas 24h. Para iniciar conversa, use a API oficial com template aprovado.");
     }

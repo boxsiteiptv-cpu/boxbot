@@ -28,7 +28,8 @@ export const sendCsat = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !row) throw new Error(error?.message ?? "Falha ao registrar CSAT.");
 
-    const { data: inst } = await supabase.from("whatsapp_instances").select("instance_name,status").eq("company_id", companyId).maybeSingle();
+    const { data: instRows } = await supabase.from("whatsapp_instances").select("instance_name,status").eq("company_id", companyId).order("created_at", { ascending: true });
+    const inst = (instRows ?? []).find((r: any) => r.status === "open") ?? instRows?.[0] ?? null;
     if (inst && inst.status === "open") {
       const link = `${appOrigin()}/csat/${row.token}`;
       const texto = `Olá! Como foi nosso atendimento? Avalie em 1 minuto: ${link}`;
