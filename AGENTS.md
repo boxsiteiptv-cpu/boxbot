@@ -1,5 +1,7 @@
 # Architecture
 
+- Send WhatsApp number alerts through managed app email only after authorized instance creation or a compare-and-set connection transition; resolve Master and company-owner recipients server-side to prevent cross-company disclosure and repeated polling alerts.
+
 - Receive all WhatsApp attachments independently of captions and keep bytes in a private bucket with message-linked company access; this prevents silent file loss and public receipt exposure.
 - Authorize attachment downloads using the selected message's tenant RLS before any privileged media retrieval; this preserves tenant isolation for multi-company accounts.
 - Delete stored WhatsApp attachments together with their contact or company; this avoids leaving receipts behind after permanent deletion.

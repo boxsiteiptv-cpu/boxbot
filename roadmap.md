@@ -1,6 +1,6 @@
 # Tarefas
 
-- [ ] Enviar alerta por e-mail ao Master e ao responsável da empresa quando ela adicionar ou conectar um número de WhatsApp — aguardando configuração do domínio de e-mail para permitir o envio ao responsável.
+- [ ] Validar entrega dos alertas de WhatsApp ao Master e ao responsável após verificação do domínio notify.boxbotplataforma.com.br e publicação; envio preparado nos eventos de cadastro e conexão, sem disparar em atualizações repetidas.
 
 - [x] Corrigir limite fixo da tela Conexão para usar a empresa aberta pelo Master e liberar novos números no Anual (12) e Semestral (6); 13 testes passaram e botão/formulário conferidos na empresa Anual sem criar conexão real.
 

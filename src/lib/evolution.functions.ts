@@ -4,6 +4,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { calculatePauseUntil } from "./ia-pause";
 import { z } from "zod";
 import { aggregateWhatsappStatus, deriveWhatsappInstanceName, pickPreferredInstance } from "./whatsapp-instances";
+import { becameWhatsappConnected } from "./whatsapp-alert";
 
 function buildWebhookUrl(token?: string | null) {
   try {
@@ -117,11 +118,16 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
             try { await evoSetWebhook(target.instance_name, webhookUrl); } catch (e) { console.warn("[evolution.setWebhook]", e); }
           }
           if (target.status !== "connected") {
-            await supabase
+            const occurredAt = new Date().toISOString();
+            const { data: changed, error } = await supabase
               .from("whatsapp_instances")
-              .update({ status: "connected", webhook_token: webhookToken, webhook_configured_at: new Date().toISOString() } as any)
+              .update({ status: "connected", webhook_token: webhookToken, webhook_configured_at: occurredAt } as any)
               .eq("company_id", companyId)
-              .eq("instance_name", target.instance_name);
+              .eq("instance_name", target.instance_name).eq("status", target.status).select("id");
+            if (!error && changed?.length && becameWhatsappConnected(target.status, "connected")) {
+              const { sendWhatsappAlert } = await import("./whatsapp-alert.server");
+              await sendWhatsappAlert(companyId, target.id, "connected", occurredAt);
+            }
           }
           return { instanceName: target.instance_name, label: cleanLabel, qrBase64: null, code: null, state: "open", webhookUrl };
         }
@@ -129,7 +135,7 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
     }
 
     if (isNew) {
-      const { error: insErr } = await supabase
+      const { data: inserted, error: insErr } = await supabase
         .from("whatsapp_instances")
         .insert({
           company_id: companyId,
@@ -138,8 +144,12 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
           label: cleanLabel,
           status: "connecting",
           webhook_token: webhookToken,
-        } as any);
+        } as any).select("id,created_at").single();
       if (insErr) throw new Error("Não foi possível criar a nova conexão de WhatsApp.");
+      if (inserted) {
+        const { sendWhatsappAlert } = await import("./whatsapp-alert.server");
+        await sendWhatsappAlert(companyId, inserted.id, "added", inserted.created_at);
+      }
     } else {
       await supabase
         .from("whatsapp_instances")
@@ -266,11 +276,16 @@ export const checkWhatsappStatus = createServerFn({ method: "POST" })
           }
         }
         if (newStatus !== row.status || (numero && numero !== row.numero)) {
-          await supabase
+          const occurredAt = new Date().toISOString();
+          const { data: changed, error } = await supabase
             .from("whatsapp_instances")
             .update({ status: newStatus, ...(numero ? { numero } : {}) })
             .eq("company_id", companyId)
-            .eq("instance_name", row.instance_name);
+            .eq("instance_name", row.instance_name).eq("status", row.status).select("id");
+          if (!error && changed?.length && becameWhatsappConnected(row.status, newStatus)) {
+            const { sendWhatsappAlert } = await import("./whatsapp-alert.server");
+            await sendWhatsappAlert(companyId, row.id, "connected", occurredAt);
+          }
         }
         return {
           id: row.id,
