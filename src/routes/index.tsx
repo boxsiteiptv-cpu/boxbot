@@ -241,8 +241,10 @@ function Header({
           <a href="#recursos" className="hover:text-white transition">Recursos</a>
           <a href="#planos" className="hover:text-white transition">Planos</a>
           <a href="#faq" className="hover:text-white transition">Dúvidas</a>
+          <a href="/blog" className="hover:text-white transition">Blog</a>
         </nav>
         <div className="flex items-center gap-2">
+          <a href="/blog" className="md:hidden inline-flex items-center text-sm font-semibold px-2 py-2 text-white/80 hover:text-white transition">Blog</a>
           <button
             type="button"
             onClick={onToggleTheme}
@@ -800,6 +802,7 @@ function Footer() {
               <li><a href="#como" className="hover:text-white">Como funciona</a></li>
               <li><a href="#planos" className="hover:text-white">Planos</a></li>
               <li><a href="/demo/dashboard" className="hover:text-white">Demonstração</a></li>
+              <li><a href="/blog" className="hover:text-white">Blog</a></li>
             </ul>
           </div>
           <div>
@@ -889,4 +892,3 @@ function useTheme() {
 }
 
 export const _unused = redirect;
-
