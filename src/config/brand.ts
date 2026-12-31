@@ -9,6 +9,6 @@ export const brand = {
 
 // Suporte fixo — usado em rodapé, telas de erro e mensagens de falha.
 // Editar aqui troca em todos os pontos.
-export const supportWhatsapp = "5511980366145";
+export const supportWhatsapp = "5511939377559";
 export const supportWhatsappUrl = `https://wa.me/${supportWhatsapp}`;
-export const supportWhatsappDisplay = "(11) 98036-6145";
+export const supportWhatsappDisplay = "(11) 93937-7559";
