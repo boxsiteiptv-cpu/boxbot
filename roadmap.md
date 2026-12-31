@@ -97,3 +97,5 @@
 
 - [x] Liberar edição do limite de números de WhatsApp nos planos (Mensal = 1, Semestral = 6, Anual = 12) e suportar múltiplas conexões WhatsApp por empresa.
 - [ ] Publicar o site após concluir e testar os múltiplos números de WhatsApp.
+
+- [x] Mostrar no Master os cadastros sem empresa, com exclusão, e permitir reutilizar o mesmo e-mail em Nova empresa; perfis de login voltaram a ser registrados automaticamente.

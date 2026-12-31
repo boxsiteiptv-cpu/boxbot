@@ -13,6 +13,7 @@ import { deleteCompany, listCompanies, suspendCompany, extendTrial, resetCompany
 import { supabase } from "@/integrations/supabase/client";
 import { adminGrantCredits } from "@/lib/credits.functions";
 import { isCompanyDeletionConfirmed } from "@/lib/company-delete";
+import { OrphanAccountsCard } from "@/components/orphan-accounts-card";
 import { planValidUntil } from "@/lib/plan-validity";
 
 export const Route = createFileRoute("/master/empresas")({
@@ -272,6 +273,8 @@ function EmpresasPage() {
           <Button variant="outline" size="sm" onClick={() => setPage(Math.min(pages - 1, page + 1))} disabled={page >= pages - 1}>Próxima</Button>
         </div>
       )}
+
+      <OrphanAccountsCard />
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">

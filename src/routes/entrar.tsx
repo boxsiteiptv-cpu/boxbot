@@ -114,7 +114,7 @@ function EntrarPage() {
       if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
         setNeedsPassword(true);
         setLoading(false);
-        toast.message("Já existe uma conta com esse e-mail.", { description: "Digite sua senha para continuar." });
+        toast.message("Já existe uma conta com esse e-mail.", { description: "Digite sua senha. Se ainda não criou uma, clique em Esqueci minha senha." });
         return;
       }
       if (msg.includes("signups not allowed") || msg.includes("signup_disabled") || msg.includes("signup is disabled")) {

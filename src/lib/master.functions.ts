@@ -162,27 +162,8 @@ export const createCompanyWithOwner = createServerFn({ method: "POST" })
     await assertSuper(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // owner
-    let ownerId: string | null = null;
-    const { data: prof } = await supabaseAdmin.from("profiles").select("user_id").eq("email", data.ownerEmail).maybeSingle();
-    if (prof) ownerId = prof.user_id;
-    let tempPassword: string | null = null;
-    if (!ownerId) {
-      tempPassword = data.password ?? (Math.random().toString(36).slice(2, 10) + "A1!");
-      const { data: c, error } = await supabaseAdmin.auth.admin.createUser({
-        email: data.ownerEmail, password: tempPassword, email_confirm: true,
-      });
-      if (error || !c.user) throw new Error(error?.message || "Falha ao criar usuário");
-      ownerId = c.user.id;
-      await supabaseAdmin.from("profiles").upsert({ user_id: ownerId, email: data.ownerEmail });
-    } else if (data.password) {
-      // Reset de senha do owner já existente
-      const { error: upErr } = await supabaseAdmin.auth.admin.updateUserById(ownerId, {
-        password: data.password, email_confirm: true,
-      });
-      if (upErr) throw upErr;
-      tempPassword = data.password;
-    }
+    const { prepareCompanyOwner } = await import("./orphan-accounts.server");
+    const { ownerId, tempPassword } = await prepareCompanyOwner(supabaseAdmin, data.ownerEmail, data.password);
 
     // company com slug único
     let baseSlug = slugify(data.nome);
@@ -207,9 +188,15 @@ export const createCompanyWithOwner = createServerFn({ method: "POST" })
       .single();
     if (cErr || !comp) throw new Error(cErr?.message || "Falha ao criar empresa");
 
-    await supabaseAdmin.from("company_user").insert({
+    const { error: memberError } = await supabaseAdmin.from("company_user").insert({
       company_id: comp.id, user_id: ownerId, role: "owner", ativo: true, forcar_troca_senha: !data.password && !!tempPassword,
     });
+    if (memberError) {
+      // Sem o vínculo a empresa ficaria inacessível: desfaz para o e-mail poder ser usado de novo.
+      console.error("[master.createCompany.member]", memberError.message);
+      await supabaseAdmin.from("company").delete().eq("id", comp.id);
+      throw new Error("Não foi possível vincular o responsável à empresa. Tente novamente.");
+    }
 
     // Cria subscription em trialing já com o plano selecionado
     if (data.planId) {
@@ -235,6 +222,30 @@ export const createCompanyWithOwner = createServerFn({ method: "POST" })
     }
 
     return { ok: true, companyId: comp.id, tempPassword };
+  });
+
+export const listAccountsWithoutCompany = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuper(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { listOrphanAccounts } = await import("./orphan-accounts.server");
+    return { rows: await listOrphanAccounts(supabaseAdmin) };
+  });
+
+export const deleteAccountWithoutCompany = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string }) => {
+    const userId = String(d.userId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("Cadastro inválido.");
+    return { userId };
+  })
+  .handler(async ({ context, data }) => {
+    await assertSuper(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { deleteOrphanAccount } = await import("./orphan-accounts.server");
+    await deleteOrphanAccount(supabaseAdmin, data.userId);
+    return { ok: true };
   });
 
 export const deleteCompany = createServerFn({ method: "POST" })

@@ -2107,6 +2107,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accounts_without_company: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          pode_excluir: boolean
+          user_id: string
+        }[]
+      }
       claim_super_admin_if_empty: {
         Args: Record<PropertyKey, never>
         Returns: undefined
